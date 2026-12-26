@@ -3,18 +3,19 @@ import { randomBytes } from 'node:crypto';
 // Reads Grin:)ch's inbox through the AgentMail connector. It never sends mail.
 export function inboxClient({ gateway, inbox, owner }) {
   const base = `${gateway}/inboxes/${encodeURIComponent(inbox)}/messages`;
-  async function get(path) {
-    const response = await fetch(`${base}${path}`, { signal: AbortSignal.timeout(20_000) });
+  async function call(path, method = 'GET') {
+    const response = await fetch(`${base}${path}`, { method, signal: AbortSignal.timeout(20_000) });
     if (!response.ok) throw new Error(`AgentMail: ${response.status} ${(await response.text()).slice(0, 200)}`);
-    return response.json();
+    return method === 'GET' ? response.json() : undefined;
   }
   return {
     // AgentMail leaves out spam and unauthenticated mail by default, so a faked sender doesn't get in.
     async fromOwner() {
-      const { messages } = await get('');
+      const { messages } = await call('');
       return messages.filter((m) => addressOf(m.from) === owner.toLowerCase());
     },
-    read: (id) => get(`/${encodeURIComponent(id)}`),
+    read: (id) => call(`/${encodeURIComponent(id)}`),
+    remove: (id) => call(`/${encodeURIComponent(id)}`, 'DELETE'),
   };
 }
 

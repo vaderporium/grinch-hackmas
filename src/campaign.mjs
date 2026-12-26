@@ -1,7 +1,10 @@
+import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { startFight } from './fight.mjs';
 
 const CLUES_NEEDED = 3;
+const MOST_TRIES = 3;
+const keyOf = (messageId) => createHash('sha256').update(messageId).digest('hex');
 const CLUES = {
   parcel: 'A shipping label addressed to “S.C., North Pole-ish”.',
   prize: 'A lottery ticket signed “Ho ho ho-pe you fall for this”.',
@@ -19,7 +22,11 @@ export function openCampaign(file) {
     CREATE TABLE IF NOT EXISTS fights (id INTEGER PRIMARY KEY, theme TEXT NOT NULL, villain TEXT NOT NULL,
       won INTEGER NOT NULL, fought_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
     CREATE TABLE IF NOT EXISTS mistakes (fight_id INTEGER NOT NULL REFERENCES fights(id), trick TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS emails (key TEXT PRIMARY KEY, tries INTEGER NOT NULL DEFAULT 0, villain TEXT,
+      state TEXT NOT NULL DEFAULT 'failed', read_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP);
   `);
+  const saveEmail = db.prepare(`INSERT INTO emails (key, tries, villain, state) VALUES (?, 1, ?, ?)
+    ON CONFLICT (key) DO UPDATE SET tries = tries + 1, villain = excluded.villain, state = excluded.state, read_at = CURRENT_TIMESTAMP`);
 
   const campaign = {
     record(fight) {
@@ -39,6 +46,20 @@ export function openCampaign(file) {
         .filter(({ theme }) => theme in CLUES).map(({ theme }) => ({ theme, clue: CLUES[theme] }));
     },
     scamtaUnlocked: () => campaign.clues().length >= CLUES_NEEDED,
+    finishedWith(messageId) {
+      const email = db.prepare('SELECT tries, state FROM emails WHERE key = ?').get(keyOf(messageId));
+      return Boolean(email) && (email.state !== 'failed' || email.tries >= MOST_TRIES);
+    },
+    // Counts every try, because each one uses a decoy.
+    emailsToday: () => db.prepare("SELECT COALESCE(SUM(tries), 0) AS n FROM emails WHERE date(read_at) = date('now')").get().n,
+    saveMonster: (messageId, villain) =>
+      void saveEmail.run(keyOf(messageId), villain && JSON.stringify(villain), villain ? 'waiting' : 'harmless'),
+    couldNotRead: (messageId) => void saveEmail.run(keyOf(messageId), null, 'failed'),
+    nextMonster() {
+      const row = db.prepare("SELECT key, villain FROM emails WHERE state = 'waiting' ORDER BY rowid LIMIT 1").get();
+      return row ? { id: row.key, villain: JSON.parse(row.villain) } : null;
+    },
+    monsterFought: (id) => void db.prepare("UPDATE emails SET state = 'fought' WHERE key = ?").run(id),
     nextFight: (villain) => startFight(villain, campaign.grudges()),
     close: () => db.close(),
   };

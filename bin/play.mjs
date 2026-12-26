@@ -1,4 +1,5 @@
 // Play one fight in the terminal: npm run play -- samples/parcel.eml [--decoy]
+// "next" fights the oldest monster made from the inbox.
 import { mkdirSync, readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { makeReport } from '../decoy/read-email.mjs';
@@ -13,13 +14,18 @@ const file = args.find((a) => !a.startsWith('--'));
 const say = (line = '') => console.log(line);
 
 if (!file) {
-  say('Usage: npm run play -- samples/parcel.eml [--decoy]\n       npm run play -- scamta');
+  say('Usage: npm run play -- samples/parcel.eml [--decoy]\n       npm run play -- next\n       npm run play -- scamta');
   process.exit(1);
 }
 
 mkdirSync('data', { recursive: true });
 const campaign = openCampaign('data/campaign.db');
-const villain = file === 'scamta' ? finalBoss() : makeVillain(await read(file));
+const waiting = file === 'next' ? campaign.nextMonster() : null;
+if (file === 'next' && !waiting) {
+  say('No monsters are waiting. Forward an email to Grin:)ch first.');
+  process.exit(0);
+}
+const villain = waiting?.villain ?? (file === 'scamta' ? finalBoss() : makeVillain(await read(file)));
 if (!villain) {
   say('No tricks found, so no monster today. That is not a promise that an email is safe.');
   process.exit(0);
@@ -40,6 +46,9 @@ if (fight.status === 'fighting') {
   say('Thou hast wandered off. This fight does not count.');
 } else {
   campaign.record(fight);
+  if (waiting) campaign.monsterFought(waiting.id);
+  const lastWords = fight.status === 'won' ? villain.victory : villain.defeat;
+  if (lastWords) say(`“${lastWords}”`);
   say(fight.status === 'won' ? `🏆 ${villain.name} is defeated!` : `💀 ${villain.name} wins, and Grin:)ch will remember this.`);
   say(`Clues found: ${campaign.clues().length}.${campaign.scamtaUnlocked() ? ' Scamta Claus awaits: npm run play -- scamta' : ''}`);
 }

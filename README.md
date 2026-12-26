@@ -6,18 +6,27 @@ Built for [Fly.io Hack-mas 2026](https://fly.io/hackmas/).
 
 ## Status
 
-Day 1 (December 26). Working: the inbox reader through the AgentMail connector, the decoy, the fights and the campaign memory. Not built yet: the web page, voice and Claude.
+December 26. Working: the inbox (AgentMail connector), the decoy, the fights, the campaign memory, and villain lines written by Claude (Anthropic connector) with prewritten ones as backup. Not built yet: the web page and voice.
 
 ## Try it
 
-Needs Node 22.13 or later and nothing else.
+Needs Node 22.13 or later.
 
 ```sh
+npm ci
 npm test
 npm run play -- samples/parcel.eml
 ```
 
 Every email in `samples/` is made up and uses reserved `.example` addresses.
+
+## From inbox to monster
+
+`node scripts/watch-inbox.mjs 10` checks the inbox every 15 seconds for 10 minutes. It only opens mail from the owner's address, reads each email once, and stops at 20 emails a day. `npm run play -- next` fights the oldest waiting monster.
+
+Claude gets the decoy's report, never the email itself, and has no tools. It writes the words only: the villain's name, health and tricks come from the game's rules.
+
+The game never sends mail. It deletes an email after saving its monster only if `GRINCH_DELETE_MAIL=yes` is set.
 
 ## How the decoy works
 

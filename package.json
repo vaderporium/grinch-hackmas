@@ -4,9 +4,14 @@
   "private": true,
   "description": "Grin:)ch, a tacky holiday Dungeon Master who turns scam emails into monsters",
   "type": "module",
-  "engines": { "node": ">=22.13" },
+  "engines": {
+    "node": ">=22.13"
+  },
   "scripts": {
     "test": "node --test --disable-warning=ExperimentalWarning test/*.test.mjs",
     "play": "node --disable-warning=ExperimentalWarning bin/play.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0"
   }
 }
