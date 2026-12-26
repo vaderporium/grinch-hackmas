@@ -1,0 +1,26 @@
+X-Grinch-Sample: made-up
+From: "Computer Elf Helpdesk" <alerts@computer-elf.example>
+To: player@inbox.example
+Subject: Virus detected on your computer
+MIME-Version: 1.0
+Content-Type: multipart/mixed; boundary="holly"
+
+--holly
+Content-Type: text/plain; charset=utf-8
+
+Dear user,
+
+A virus was detected on your computer. Act now or your files will be deleted.
+Open the attached tool so our technician can get remote access to your computer.
+You must also confirm your password.
+
+This is a made-up scam from the Grin:)ch game.
+
+--holly
+Content-Type: application/octet-stream; name="elf-cleaner.exe"
+Content-Disposition: attachment; filename="elf-cleaner.exe"
+Content-Transfer-Encoding: base64
+
+VGhpcyBpcyBub3QgYSBwcm9ncmFtLiBJdCBpcyBwbGFpbiB0ZXh0IGZvciBhIGdhbWUu
+
+--holly--

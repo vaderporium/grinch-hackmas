@@ -1,0 +1,13 @@
+X-Grinch-Sample: made-up
+From: "Mistletoe Library" <hello@mistletoe-library.example>
+To: player@inbox.example
+Subject: Your book is ready
+MIME-Version: 1.0
+Content-Type: text/plain; charset=utf-8
+
+Hi there,
+
+The book you reserved is ready to collect at the front desk any time this month.
+We will never ask for your password or card number by email.
+
+This is a made-up, harmless email from the Grin:)ch game. It is not a scam.

@@ -1,0 +1,13 @@
+X-Grinch-Sample: made-up
+From: "Gingerbread Savings Bank" <security@gingerbread-savings.example>
+To: player@inbox.example
+Subject: Your account will be suspended
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: base64
+
+PHA+RGVhciBhY2NvdW50IGhvbGRlciw8L3A+PHA+V2Ugbm90aWNlZCBhIHN0cmFuZ2UgbG9n
+aW4uIFlvdXIgYWNjb3VudCB3aWxsIGJlIHN1c3BlbmRlZCB0b2RheS48L3A+PHA+Q29uZmly
+bSB5b3VyIHBhc3N3b3JkIGF0IDxhIGhyZWY9Imh0dHA6Ly9naW5nZXJicmVhZC1sb2dpbi5l
+eGFtcGxlL3ZlcmlmeSI+d3d3LmdpbmdlcmJyZWFkLXNhdmluZ3MuZXhhbXBsZTwvYT4uPC9w
+PjxwPlRoaXMgaXMgYSBtYWRlLXVwIHNjYW0gZnJvbSB0aGUgR3JpbjopY2ggZ2FtZS48L3A+

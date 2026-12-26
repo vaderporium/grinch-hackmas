@@ -1,0 +1,17 @@
+X-Grinch-Sample: made-up
+From: "Sleigh Mail Parcel Desk" <desk@sleigh-mail.example>
+Reply-To: fees@quick-parcel-fee.example
+To: player@inbox.example
+Subject: FINAL NOTICE: your parcel is held
+MIME-Version: 1.0
+Content-Type: text/html; charset=utf-8
+
+<html><head><style>p{color:red}</style></head><body>
+<!-- MADE-UP SCAM, written for the Grin:)ch game. Every name and address is fictional. -->
+<p>Dear customer,</p>
+<p>Your parcel is held at our depot. Pay the $1.99 release fee within 24 hours or it will be destroyed.</p>
+<p>Please enter your card number and date of birth here:
+<a href="https://quick-parcel-fee.example/pay?id=8841">https://sleigh-mail.example/track</a></p>
+<img src="https://quick-parcel-fee.example/pixel.gif" width="1" height="1">
+<p>This is a made-up scam from the Grin:)ch game.</p>
+</body></html>

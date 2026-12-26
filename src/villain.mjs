@@ -1,0 +1,41 @@
+import { TRICKS, WANTS } from './tricks.mjs';
+
+const CAST = {
+  parcel: ['The Parcel Goblin', 'Hoarder of Held Deliveries'],
+  prize: ['Baron Von Jackpot', 'Lord of the Lottery Thou Never Entered'],
+  boss: ['The Bossquerade', 'Middle Manager of Mischief'],
+  'tech-support': ['The Helpless Desk', 'Keeper of the Imaginary Virus'],
+  bank: ['Count Overdraftula', 'Drainer of Accounts'],
+  mystery: ['The Fruitcake of Unknown Origin', 'Nobody Ordered It, Everybody Got One'],
+};
+
+export function makeVillain(report) {
+  if (!report.signs.length) return null;
+  const [name, title] = CAST[report.theme];
+  const demand = report.wants.length ? `thy ${listOf(report.wants.map((w) => WANTS[w]))}` : 'thy unquestioning trust';
+  return villain(report.theme, name, title, report.signs, demand);
+}
+
+export function makeScamtaClaus(grudges) {
+  const evidence = Object.fromEntries(grudges.map((g) => [g.trick, `This one fooled you ${g.times === 1 ? 'once' : `${g.times} times`}.`]));
+  const favourites = ['disguised-link', 'urgency', 'asks-for-secrets', 'too-good', 'threat'];
+  const tricks = [...new Set([...grudges.map((g) => g.trick), ...favourites])];
+  return villain('scamta', 'Scamta Claus', 'He Knows When You Are Clicking',
+    tricks.map((id) => ({ id, evidence: evidence[id] ?? 'An old favourite from his sack.' })), 'everything on thy list, and thy list');
+}
+
+function villain(theme, name, title, signs, demand) {
+  return {
+    theme,
+    name,
+    title,
+    demand,
+    entrance: `Behold, ${name}, ${title}, who demands ${demand}!`,
+    health: signs.length,
+    tricks: signs.map(({ id, evidence }) => ({ id, evidence, attack: TRICKS[id].attack })),
+  };
+}
+
+function listOf(items) {
+  return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} and ${items.at(-1)}`;
+}
