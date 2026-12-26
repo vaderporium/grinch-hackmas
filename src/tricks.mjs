@@ -3,7 +3,7 @@
 export const TRICKS = {
   urgency: {
     name: 'the false hurry',
-    attack: 'Tick tock, tinsel-brain! No time to think!',
+    attack: 'Tick tock, tinsel-brain! Hurry up, or yule be sorry! No time to think, only time to PANIC-ake!',
     tell: 'The villain taps a giant clock and hops from foot to foot, so thou canst not stop and check.',
     pick: 'It’s rushing me',
     lesson: 'Scams rush you so you act before you check.',
@@ -11,7 +11,7 @@ export const TRICKS = {
   },
   threat: {
     name: 'the empty threat',
-    attack: 'Obey, or something DREADFUL happens to thy account!',
+    attack: 'Obey, or I shall sleigh thy account! Be afraid! Be berry, berry afraid!',
     tell: 'The villain growls, looms and shakes a fist, hoping thy knees will knock.',
     pick: 'It’s trying to scare me',
     lesson: 'Scams invent a disaster so fear does the deciding.',
@@ -19,7 +19,7 @@ export const TRICKS = {
   },
   secrecy: {
     name: 'the hush-hush',
-    attack: 'Psst! Tell nobody. Especially nobody sensible.',
+    attack: 'Psst! Tell nobody! Keep it under wraps, gift wraps, and mum’s the word. Especially to thy mum!',
     tell: 'The villain puts a finger to its lips and checks that none of thy friends are listening.',
     pick: 'It wants me to keep a secret',
     lesson: 'Scams want you alone, because a friend would spot them.',
@@ -27,7 +27,7 @@ export const TRICKS = {
   },
   'too-good': {
     name: 'the impossible gift',
-    attack: 'Riches! Heaps of them! For thee, a total stranger!',
+    attack: 'Riches, for a total stranger! Thou hast won the jingle jackpot! No ticket? Snow problem!',
     tell: 'The villain waves a sack of riches at a total stranger, for no reason at all.',
     pick: 'It’s too good to be true',
     lesson: 'You can’t win a contest you never entered.',
@@ -35,7 +35,7 @@ export const TRICKS = {
   },
   'sob-story': {
     name: 'the violin solo',
-    attack: 'Weep for me! WEEP! And then fetch thy wallet!',
+    attack: 'Weep for me! I have snow-body! Feel sorry, open thy heart, then open thy wallet!',
     tell: 'The villain dabs at dry eyes, then peeks to see if thou feel sorry enough to pay.',
     pick: 'It’s playing on my feelings',
     lesson: 'Scams pull on your kindness. Help people you can check are real.',
@@ -43,7 +43,7 @@ export const TRICKS = {
   },
   'generic-greeting': {
     name: 'the nameless greeting',
-    attack: 'Greetings, dear… er… customer-shaped person!',
+    attack: 'Seasoned greetings, dear… er… whoever thou art! I never forget a… customer-shaped… thing!',
     tell: 'The villain squints at thee and has plainly forgotten what thou art called.',
     pick: 'It doesn’t know my name',
     lesson: 'A company you deal with usually knows your name.',
@@ -51,7 +51,7 @@ export const TRICKS = {
   },
   'disguised-link': {
     name: 'the link in a costume',
-    attack: 'Click here! It is DEFINITELY where it says it goes!',
+    attack: 'Click my sausage link! It goes EXACTLY where it says! It is not in dis-guise. It is in dat-guise!',
     tell: 'The villain points one way with a sign, while the path sneaks off another way.',
     pick: 'That link is a fake',
     lesson: 'The words on a link and where it goes are two different things.',
@@ -59,7 +59,7 @@ export const TRICKS = {
   },
   'reply-elsewhere': {
     name: 'the sneaky reply address',
-    attack: 'Write back! Thy letter goes… somewhere. Never mind where.',
+    attack: 'Do write back! Thy reply goes to my cousin, twice re-moved, at a different address. Return to slender!',
     tell: 'The villain signs one name, but holds out somebody else’s mailbag for thine answer.',
     pick: 'Replies go to someone else',
     lesson: 'When replies go to a different address, someone is hiding.',
@@ -67,7 +67,7 @@ export const TRICKS = {
   },
   'risky-attachment': {
     name: 'the booby-trapped parcel',
-    attack: 'Open my attachment! It is only slightly ticking!',
+    attack: 'Open my file! I am very attached to it! It is only slightly ticking, like a Christmas clock!',
     tell: 'The villain nudges a suspicious package towards thee. It is humming.',
     pick: 'That file is dangerous to open',
     lesson: 'Never open a file you did not ask for.',
@@ -75,7 +75,7 @@ export const TRICKS = {
   },
   'asks-for-secrets': {
     name: 'the greedy question',
-    attack: 'Now hand over the goods! It is purely… administrative!',
+    attack: 'Fork over the dough, gingerbread-face! Money, passwords, card numbers! It is a present… for ME!',
     tell: 'The villain holds out an open palm and wiggles its fingers at thy valuables.',
     pick: 'It wants my money or private details',
     lesson: 'Real companies don’t ask for secrets by email.',

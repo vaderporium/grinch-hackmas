@@ -2,6 +2,8 @@ import { TRICKS } from './tricks.mjs';
 
 const CUPS_OF_COCOA = 3;
 const MOST_AT_ONCE = 3;
+const CHEERS = ['Thou SLEIGHED it!', 'KA-JINGLE!', 'Tree-mendous!', 'Fir-real, well done!', 'Un-frost-gettable!'];
+const GROANS = ['Snow, snow, snow!', 'Oh deer!', 'Icy what went wrong!'];
 
 // Each round the villain tries one trick from the real email. Name a trick to land a hit.
 export function startFight(villain, grudges = []) {
@@ -35,7 +37,7 @@ export function answer(fight, words) {
     fight.stuck = true;
     return {
       result: 'hint',
-      says: all.length ? 'True, but thou hast caught that one already! What is this new trick?' : 'I know not that one, so thy cocoa is safe. Which of these is it?',
+      says: all.length ? 'True, but thou hast caught that one already! What is this new trick?' : 'I am at a frost for words, but thy cocoa is safe! Which of these is it?',
     };
   }
 
@@ -56,8 +58,8 @@ export function answer(fight, words) {
   return {
     result: spotted ? 'hit' : 'miss',
     says: spotted
-      ? `KA-JINGLE! Thou hast spotted ${name}! ${lesson}`
-      : `Oof! That was ${name}, and it spilled thy cocoa. ${lesson}`,
+      ? `${CHEERS[fight.health % CHEERS.length]} Thou hast spotted ${name}! ${lesson}`
+      : `${GROANS[fight.cocoa % GROANS.length]} That was ${name}, and it spilled thy cocoa. ${lesson}`,
   };
 }
 

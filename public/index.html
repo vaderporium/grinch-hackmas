@@ -10,11 +10,16 @@
 <script type="module" src="/game.js"></script>
 </head>
 <body>
+<div id="party" aria-hidden="true"></div>
 <div id="snow" aria-hidden="true"></div>
 <div class="lights" id="lights" aria-hidden="true"></div>
+<div class="ticker" aria-hidden="true"><p id="ticker"></p></div>
+<div class="runaway" aria-hidden="true"><span>🦌🦌🦌🛷</span></div>
 <header>
+  <div class="garland" aria-hidden="true">🎄🔔🎁🍬⛄🍪🎁🔔🎄</div>
   <h1>Grin<span class="eyes">:</span><span class="smile">)</span>ch</h1>
   <p>Thy scams, my monsters</p>
+  <span class="sticker" aria-hidden="true">100% REAL<br>FAKE SNOW!</span>
   <button id="sound" class="small" type="button" aria-pressed="true">🔔 Voice on</button>
 </header>
 <main>
@@ -30,13 +35,21 @@
       <circle cx="48" cy="46" r="4"/><circle cx="72" cy="46" r="4"/>
       <path d="M32 60q28 34 56 0q-28 12-56 0z" fill="#4a0d18"/>
       <path d="M42 64l5 8 5-6zM68 66l5 6 5-8z" fill="#fff"/>
+      <path d="M20 88q40 18 80 0l2 12q-42 18-84 0z" fill="#fff"/><path d="M30 92l-3 11M46 97l-2 11M62 98v11M78 96l3 11M92 92l4 11" stroke="#e0193f" stroke-width="6"/>
       <path d="M36 33l16 4M84 33l-16 4" stroke="#4a0d18" stroke-width="4" stroke-linecap="round"/>
     </svg>
     <p id="says" class="bubble"></p>
   </section>
   <p id="notice" class="notice" role="status" hidden></p>
   <div id="stage"></div>
-  <section class="card" id="trophies"></section>
+  <div class="trail">
+    <svg class="peek" viewBox="0 0 100 60" aria-hidden="true">
+      <path d="M18 48Q30 4 78 10q-14 8-8 38z" fill="#e0193f"/><circle cx="80" cy="11" r="8" fill="#fff"/>
+      <rect x="12" y="40" width="66" height="12" rx="6" fill="#fff"/><path d="M20 52h50v8H20z" fill="#2a0713"/>
+      <circle cx="36" cy="56" r="3" fill="#ffe14d"/><circle cx="54" cy="56" r="3" fill="#ffe14d"/>
+    </svg>
+    <section class="card" id="trophies"></section>
+  </div>
   <details class="card" id="files"><summary>🗂️ Case files</summary><div id="records"></div></details>
   <p class="fine">Emails are opened in a throwaway machine with its internet blocked. Links are never visited and attachments are never opened. Never reply to a real scammer.</p>
 </main>

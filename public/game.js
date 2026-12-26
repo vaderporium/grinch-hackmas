@@ -1,6 +1,12 @@
 // Everything from an email is shown with textContent, so it can only ever be words.
 const FACES = { parcel: '👺📦', prize: '🎰🤑', boss: '👹👔', 'tech-support': '👾💻', bank: '🧛💰', plea: '😭🎻', mystery: '👻❓', scamta: '🎅😈' };
 const SAMPLES = { parcel: '📦 Parcel', prize: '🎰 Prize', boss: '👔 Boss', 'tech-support': '💻 Tech support', bank: '💰 Bank', 'sob-story': '🎻 Sob story', 'real-reminder': '🦷 Harmless one' };
+const WELCOMES = [
+  'Seasoned greetings! Bring me a scam and I shall knit it into a MONSTER! Beware the S-elvish Scanners. Their boss is up to snow good!',
+  'One note from this “S.C.” already! He is mint to be behind this! He smells of peppermint. Bring me another scam!',
+  'Two notes! A red hat, a rented beard… I am getting Claus-trophobic! One more villain!',
+  'It is HIM! SCAMTA CLAUS! He and his S-elvish Scanners sent every last scam! It is the Claus of all our problems! Face him!',
+];
 const IDLE_AFTER = 10 * 60_000;
 const $ = (id) => document.getElementById(id);
 const el = (tag, props = {}, ...children) => {
@@ -50,19 +56,21 @@ function show(next) {
   $('notice').textContent = notice;
   $('notice').hidden = !notice;
   $('says').textContent = inFight ? fight.says
-    : busy ? 'Stand back! I am shaking the globe!'
-      : monster ? 'Ooh, somebody nasty is at the door!'
-        : 'Welcome, brave one! Bring me a scam and I shall knit it into a MONSTER!';
+    : busy ? 'Stand back! I am shaking the globe! The S-elvish Scanners cannot reach it in there. Snow way!'
+      : monster ? 'Jingle jingle! Somebody nasty is at the door, and the gift tag is signed “S.C.” Icy trouble ahead!'
+        : WELCOMES[state.clues.length] ?? WELCOMES.at(-1);
   $('stage').replaceChildren(inFight ? drawFight(fight) : busy ? drawGlobe() : monster ? drawPoster(monster) : drawMail());
   drawTrophies();
   const scene = inFight ? 'fight' : busy ? 'globe' : monster ? 'poster' : 'mail';
+  document.body.classList.toggle('in-fight', scene === 'fight');
   if (scene !== lastScene) scrollTo({ top: 0, behavior: 'smooth' });
   lastScene = scene;
 }
 
 function drawMail() {
   const paste = el('textarea', { rows: 5, placeholder: 'Paste the words of a scam here', ariaLabel: 'Email text' });
-  return el('section', { className: 'card' },
+  return el('section', { className: 'card' }, ...[
+    state.scamtaUnlocked ? faceScamta() : null,
     el('h2', { textContent: 'Feed me a scam' }),
     el('p', { textContent: 'Forward or send one from your own email to:' }),
     el('p', { className: 'address', textContent: state.inboxAddress }),
@@ -71,12 +79,13 @@ function drawMail() {
       button('📬 Check the mail', () => act('check'))),
     el('h3', { textContent: 'Or fight a made-up one' }),
     el('div', { className: 'row' }, ...Object.entries(SAMPLES).map(([sample, name]) => button(name, () => act('open', { sample }), 'plain'))),
-    el('details', {}, el('summary', { textContent: '✂️ Or paste one' }), paste, button('Unwrap it', () => act('open', { text: paste.value }), 'big')));
+    el('details', {}, el('summary', { textContent: '✂️ Or paste one' }), paste, button('Unwrap it', () => act('open', { text: paste.value }), 'big')),
+  ].filter(Boolean));
 }
 
 function drawGlobe() {
   return el('section', { className: 'card poster' },
-    el('h2', { textContent: 'Opening it in the snow globe' }),
+    el('h2', { textContent: 'Opening it in the snow globe. Snow peeking!' }),
     el('div', { className: 'globe', textContent: '✉️' }),
     el('p', { textContent: 'It is sealed inside a throwaway machine. Nothing gets out.' }),
     el('ul', { className: 'steps' }, ...state.steps.map((step) => el('li', { textContent: `❄️ ${step}` }))));
@@ -87,6 +96,7 @@ function drawPoster({ villain, report }) {
     el('span', { className: 'face', textContent: FACES[villain.theme] }),
     el('h2', { textContent: villain.name }),
     el('p', { textContent: villain.title }),
+    el('p', { className: 'tag', textContent: '🏷️ To: Thee. From: S.C. Scanned by the S-elvish Scanners. Do not open until fooled!' }),
     report?.links?.length ? el('p', { textContent: `🔗 Links found and never visited: ${report.links.map((link) => link.goesTo).join(', ')}` }) : null,
     report?.attachments?.length ? el('p', { textContent: `📎 Attachments thrown away: ${report.attachments.map((file) => file.type).join(', ')}` }) : null,
     button('⚔️ FIGHT!', () => fightNow({}), 'big'));
@@ -103,12 +113,14 @@ function drawFight(fight) {
   if (over) {
     card.append(
       el('p', { className: 'attack', textContent: `“${fight.lastWords}”` }),
-      el('h2', { textContent: fight.status === 'won' ? 'YOU WIN!' : 'Out of cocoa!' }),
+      el('h2', { textContent: fight.status === 'won' ? '🎉 THOU SLEIGHED! 🎉' : '💧 COCOA-TASTROPHE! 💧' }),
+      el('p', { textContent: 'Something flutters down the chimney…' }),
+      drawNote(fight.note),
       button(fight.status === 'won' ? '🎄 Onward!' : '☕ Refill and try again', () => { leftFight = true; show(state); }, 'big'));
     return card;
   }
   const words = el('input', { placeholder: 'What trick is this?', ariaLabel: 'Name the trick', maxLength: 500, autocomplete: 'off', enterKeyHint: 'send' });
-  const reply = async (said) => { if (said.trim() && await act('answer', { words: said })) speak(); };
+  const reply = async (said) => { if (said.trim() && await act('answer', { words: said })) { celebrate(); speak(); } };
   const send = () => reply(words.value);
   words.addEventListener('keydown', (event) => { if (event.key === 'Enter') send(); });
   card.append(...[
@@ -124,18 +136,25 @@ function drawFight(fight) {
   return card;
 }
 
+function drawNote({ text, signed }) {
+  return el('div', { className: 'letter' }, el('p', { textContent: text }), el('p', { className: 'signed', textContent: `~ ${signed} 🎅` }));
+}
+
 function drawTrophies() {
   const { clues, grudges, scamtaUnlocked } = state;
   const left = 3 - clues.length;
   $('trophies').replaceChildren(...[
-    el('h2', { textContent: '🔎 Who is behind it all?' }),
-    ...clues.map(({ clue }) => el('p', { textContent: `✨ ${clue}` })),
+    el('h2', { textContent: scamtaUnlocked ? '🎅 It was Scamta Claus!' : '🔎 Who is S.C.?' }),
+    el('p', { className: 'stockings', ariaLabel: `${Math.min(clues.length, 3)} of 3 clues found`, textContent: '🎁'.repeat(Math.min(clues.length, 3)) + '🧦'.repeat(Math.max(left, 0)) }),
+    ...clues.map(({ clue, note }) => el('details', {}, el('summary', { textContent: `✨ ${clue}` }), drawNote({ text: note, signed: scamtaUnlocked ? 'Scamta Claus' : 'S.C.' }))),
     scamtaUnlocked
-      ? button('🎅 Face SCAMTA CLAUS', () => fightNow({ scamta: true }), 'big')
-      : el('p', { textContent: `Beat ${left} more ${left === 1 ? 'kind' : 'kinds'} of villain to find out.` }),
+      ? faceScamta()
+      : el('p', { textContent: `Somebody bosses the S-elvish Scanners who send all these scams. Beat ${left} more ${left === 1 ? 'kind' : 'kinds'} of villain to fill the stockings and unmask him.` }),
     grudges ? el('p', { textContent: `Grin:)ch remembers ${grudges} ${grudges === 1 ? 'trick' : 'tricks'} that got you.` }) : null,
   ].filter(Boolean));
 }
+
+const faceScamta = () => button('🎅 Face SCAMTA CLAUS', () => fightNow({ scamta: true }), 'big');
 
 async function fightNow(which) {
   leftFight = false;
@@ -148,6 +167,39 @@ function meter(name, full, empty, left, most) {
 
 function button(name, onclick, className = '') {
   return el('button', { type: 'button', textContent: name, className, onclick });
+}
+
+// A little run of bells, made here so there is no recording to load.
+let bells = null;
+function jingle(notes) {
+  if (!sound || !bells) return;
+  notes.forEach((pitch, i) => {
+    const at = bells.currentTime + i * 0.11;
+    for (const [times, loud] of [[1, 0.12], [2.76, 0.05], [5.4, 0.02]]) {
+      const tone = bells.createOscillator();
+      const fade = bells.createGain();
+      tone.frequency.value = pitch * times;
+      fade.gain.setValueAtTime(loud, at);
+      fade.gain.exponentialRampToValueAtTime(0.0001, at + 0.6);
+      tone.connect(fade).connect(bells.destination);
+      tone.start(at);
+      tone.stop(at + 0.6);
+    }
+  });
+}
+
+function celebrate() {
+  const { result, status } = state.fight;
+  if (status === 'won') jingle([784, 988, 1175, 988, 1175, 1568]);
+  else if (result === 'hit') jingle([1175, 1568]);
+  else if (result === 'miss') jingle([523, 415]);
+  if (status !== 'won') return;
+  $('party').replaceChildren(...Array.from({ length: 28 }, (_, i) => {
+    const treat = el('i', { textContent: ['🎁', '🍬', '⭐', '🔔', '🍪', '❄️'][i % 6] });
+    Object.assign(treat.style, { left: `${(i * 41) % 100}%`, animationDelay: `${(i % 7) * 0.12}s` });
+    return treat;
+  }));
+  setTimeout(() => $('party').replaceChildren(), 4000);
 }
 
 let speech = 0;
@@ -191,6 +243,7 @@ function hush() {
 
 // iPhones only allow sound from a player that first played during a tap, so the first tap plays silence.
 document.addEventListener('click', () => {
+  bells = new AudioContext();
   const silence = new Uint8Array(844);
   silence.set(new TextEncoder().encode('RIFF\x44\x03\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x40\x1f\0\0\x01\0\x08\0data\x20\x03\0\0'));
   silence.fill(128, 44);
@@ -257,6 +310,11 @@ $('files').addEventListener('toggle', async () => {
   }
 });
 
+$('ticker').textContent = [
+  '🧝 WANTED: THE S-ELVISH SCANNERS, FOR CRIMES AGAINST GOOD CHEER', 'YULE BE SORRY IF YOU CLICK', 'OH DEER, IS THAT A PHISHING LINK?', 'S.C. IS UP TO SNOW GOOD',
+  'BE THE RESTING GRIN:)CH FACE YOU WISH TO SEE', 'FLEECE NAVIDAD: DON’T GET FLEECED', 'ALL SCAM NO PRESENTS', 'THIS SWEATER IS KNIT PICKING',
+].join('  🎄  ');
+
 function drawSound() {
   $('sound').textContent = sound ? '🔔 Voice on' : '🔕 Voice off';
   $('sound').ariaPressed = String(sound);
@@ -267,7 +325,17 @@ $('sound').addEventListener('click', () => {
   if (!sound) hush();
   drawSound();
 });
-document.addEventListener('pointerdown', () => { lastTap = Date.now(); });
+document.addEventListener('pointerdown', ({ clientX, clientY }) => {
+  lastTap = Date.now();
+  for (let i = 0; i < 5; i++) {
+    const spark = el('i', { className: 'spark', textContent: ['✨', '⭐', '❄️'][i % 3], ariaHidden: 'true' });
+    Object.assign(spark.style, { left: `${clientX - 12}px`, top: `${clientY - 12}px` });
+    spark.style.setProperty('--x', `${(i - 2) * 26}px`);
+    spark.onanimationend = () => spark.remove();
+    document.body.append(spark);
+    setTimeout(() => spark.remove(), 900);
+  }
+});
 
 for (let i = 0; i < 14; i++) $('lights').append(el('i'));
 for (let i = 0; i < 12; i++) {

@@ -59,6 +59,8 @@ test('losing leaves the monster for a rematch, and the grudge is remembered', as
   let r;
   for (let i = 0; i < 3; i++) r = await g.post('/api/answer', { words: 'it is a sob story' });
   assert.equal(r.fight.status, 'lost');
+  assert.equal(r.fight.note.signed, 'S.C.');
+  assert.equal(r.fight.voiceParts, 3, 'the note is read aloud too');
   const s = await g.state();
   assert.equal(s.monster.villain.name, 'Count Overdraftula');
   assert.equal(s.grudges, 3);

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { answer, choicesFor } from './fight.mjs';
 import { checkInbox, DAILY_LIMIT, makeMonster } from './keeper.mjs';
+import { noteFor, noteFrom } from './scamta.mjs';
 import { TRICKS } from './tricks.mjs';
 import { makeScamtaClaus } from './villain.mjs';
 
@@ -95,13 +96,15 @@ export function createGame({ campaign, inbox, inboxAddress, open, tell, speak, l
 
   function lastWords() {
     const { status, villain } = game.fight;
-    if (status === 'won') return villain.victory ?? 'Curses! Outwitted by a person in slippers!';
-    if (status === 'lost') return villain.defeat ?? 'Ho ho NO! Come back when thou hast more cocoa!';
+    if (status === 'won') return villain.victory ?? 'Oh, what a brr-utal defeat! Sleighed by a person in slippers! The boss in red will give me the sack!';
+    if (status === 'lost') return villain.defeat ?? 'Ho ho HA! Thou hast been frosted! The boss in red sends his chilliest re-gards!';
     return null;
   }
 
+  const note = () => noteFrom(game.fight, campaign.clues().length);
+
   // Spoken separately, so the first words don't wait for the last.
-  const lines = () => [game.says, game.fight.current?.attack, lastWords()].filter(Boolean);
+  const lines = () => [game.says, game.fight.current?.attack, lastWords(), note()?.text].filter(Boolean);
 
   function state() {
     const monster = campaign.nextMonster();
@@ -121,9 +124,10 @@ export function createGame({ campaign, inbox, inboxAddress, open, tell, speak, l
         tell: game.fight.current ? TRICKS[game.fight.current.id].tell : null,
         choices: choicesFor(game.fight),
         lastWords: lastWords(),
+        note: note(),
         voiceParts: lines().length,
       },
-      clues: campaign.clues(),
+      clues: campaign.clues().map((found) => ({ ...found, note: noteFor(found.theme) })),
       grudges: campaign.grudges().length,
       scamtaUnlocked: campaign.scamtaUnlocked(),
     };
