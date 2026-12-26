@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { answer } from './fight.mjs';
+import { answer, choicesFor } from './fight.mjs';
 import { checkInbox, DAILY_LIMIT, makeMonster } from './keeper.mjs';
+import { TRICKS } from './tricks.mjs';
 import { makeScamtaClaus } from './villain.mjs';
 
 const SAMPLES = ['parcel', 'prize', 'boss', 'tech-support', 'bank', 'sob-story', 'real-reminder'];
@@ -117,6 +118,8 @@ export function createGame({ campaign, inbox, inboxAddress, open, tell, speak, l
         result: game.result,
         attack: game.fight.current?.attack ?? null,
         evidence: game.fight.current?.evidence ?? null,
+        tell: game.fight.current ? TRICKS[game.fight.current.id].tell : null,
+        choices: choicesFor(game.fight),
         lastWords: lastWords(),
         voiceParts: lines().length,
       },

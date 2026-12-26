@@ -108,14 +108,19 @@ function drawFight(fight) {
     return card;
   }
   const words = el('input', { placeholder: 'What trick is this?', ariaLabel: 'Name the trick', maxLength: 500, autocomplete: 'off', enterKeyHint: 'send' });
-  const send = async () => { if (words.value.trim() && await act('answer', { words: words.value })) speak(); };
+  const reply = async (said) => { if (said.trim() && await act('answer', { words: said })) speak(); };
+  const send = () => reply(words.value);
   words.addEventListener('keydown', (event) => { if (event.key === 'Enter') send(); });
-  card.append(
+  card.append(...[
     el('p', { className: 'attack', textContent: `“${fight.attack}”` }),
     el('p', { className: 'evidence' }, el('b', { textContent: 'From the email: ' }), fight.evidence),
+    el('p', { className: 'tell' }, el('b', { textContent: '👀 The tell: ' }), fight.tell),
+    fight.choices ? el('div', { className: 'choices' }, el('b', { textContent: 'Is it one of these?' }), ...fight.choices.map((choice) => button(choice, () => reply(choice), 'plain'))) : null,
     el('div', { className: 'row answer' }, words, button('Zing!', send)),
     el('div', { className: 'row' }, microphone(words), button('🔊 Say it again', () => speak(true), 'plain')),
-    el('p', { textContent: 'Say how the trick works, in your own words.' }));
+    fight.choices ? null : button('🤔 I’m stuck', () => reply('I’m stuck'), 'plain'),
+    el('p', { textContent: 'Say how the trick works, in your own words. Only naming the wrong trick spills cocoa.' }),
+  ].filter(Boolean));
   return card;
 }
 

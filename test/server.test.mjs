@@ -46,6 +46,9 @@ test('the page is told the attack and the evidence, but not the answer', async (
   const { fight } = await g.post('/api/fight');
   assert.ok(fight.attack && fight.evidence);
   assert.doesNotMatch(JSON.stringify(fight), /"id"|urgency|disguised-link/);
+  assert.ok(fight.tell);
+  assert.equal(fight.choices, null);
+  assert.equal((await g.post('/api/answer', { words: 'no idea' })).fight.choices.length, 3);
 });
 
 test('losing leaves the monster for a rematch, and the grudge is remembered', async (t) => {

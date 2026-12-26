@@ -10,7 +10,7 @@ Voice: a ham actor in a tinsel cape. Mock-medieval, groan-worthy holiday puns, w
 
 Write:
 - entrance: Grin:)ch announces the villain, using its name and what it demands. One or two sentences.
-- attacks: for each trick, what the villain says while trying it. One sentence that shows the trick at work, inspired by the evidence, without naming the trick, because the player has to name it.
+- attacks: for each trick, what the villain says while trying it. One sentence, inspired by the evidence, that makes the trick obvious enough for a ten-year-old to spot: a villain who rushes people hops about yelling that time is up, and one after pity begs the player to feel sorry. Each line shows its own trick and no other. Don't name the trick, because the player has to.
 - victory: the villain's last words when the player wins. One sentence.
 - defeat: the villain gloating when the player loses. One sentence.
 

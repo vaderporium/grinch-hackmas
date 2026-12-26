@@ -4,7 +4,8 @@ import { readFileSync } from 'node:fs';
 import { makeReport } from '../decoy/read-email.mjs';
 import { checkReport } from '../src/report.mjs';
 import { makeVillain, makeScamtaClaus } from '../src/villain.mjs';
-import { startFight, answer, namedTricks } from '../src/fight.mjs';
+import { startFight, answer, choicesFor, namedTricks } from '../src/fight.mjs';
+import { TRICKS } from '../src/tricks.mjs';
 import { openCampaign } from '../src/campaign.mjs';
 
 const report = (n) => makeReport(readFileSync(new URL(`../samples/${n}.eml`, import.meta.url), 'utf8'));
@@ -66,15 +67,67 @@ test('spotting another real trick early still lands, and the current one stays',
   assert.equal(fight.status, 'won');
 });
 
-test('the first vague answer gets a free hint, the second costs a cocoa', () => {
+test('words that name no trick are always free, and bring up three answers to pick from', () => {
   const fight = startFight(makeVillain(report('sob-story')));
-  const turn = answer(fight, "It's a finance scam!!!");
-  assert.equal(turn.result, 'hint');
-  assert.match(turn.says, /feelings/);
+  assert.equal(choicesFor(fight), null);
+  for (const words of ['hmm', 'I have no idea']) assert.equal(answer(fight, words).result, 'hint');
   assert.equal(fight.cocoa, 3);
   assert.deepEqual(fight.fellFor, []);
-  assert.equal(answer(fight, 'a bad one').result, 'miss');
-  assert.equal(fight.cocoa, 2);
+  const choices = choicesFor(fight);
+  assert.equal(choices.length, 3);
+  const right = choices.filter((words) => namedTricks(words).includes(fight.current.id));
+  assert.equal(right.length, 1);
+  assert.equal(answer(fight, right[0]).result, 'hit');
+  assert.equal(choicesFor(fight), null, 'the next trick starts without them');
+});
+
+test('naming a trick already spotted is free', () => {
+  const fight = startFight(makeVillain(report('sob-story')));
+  answer(fight, 'She wants my money!');
+  assert.equal(answer(fight, 'She wants my money!').result, 'hint');
+  assert.equal(fight.cocoa, 3);
+});
+
+test('a trick that got you comes back with answers to pick from', () => {
+  const fight = startFight(makeVillain(report('parcel')));
+  const trick = fight.current.id;
+  answer(fight, WRONG);
+  while (fight.current.id !== trick) answer(fight, RIGHT[fight.current.id]);
+  assert.equal(choicesFor(fight).length, 3);
+});
+
+test('each answer to pick names its own trick and no other', () => {
+  for (const [id, trick] of Object.entries(TRICKS)) {
+    assert.ok(trick.tell, id);
+    assert.deepEqual(namedTricks(trick.pick), [id]);
+  }
+});
+
+test('anyone could win by picking answers and learning from each miss', () => {
+  for (const name of ['parcel', 'prize', 'boss', 'tech-support', 'bank', 'sob-story']) {
+    const fight = startFight(makeVillain(report(name)));
+    while (fight.status === 'fighting') {
+      answer(fight, 'help');
+      answer(fight, choicesFor(fight).find((words) => namedTricks(words).includes(fight.current.id)));
+    }
+    assert.equal(fight.status, 'won', name);
+  }
+});
+
+test('ordinary ways of putting it are understood', () => {
+  const said = {
+    urgency: ['trying to make me act fast', 'no time to think', "they want me to panic and do it quickly", 'the clock is ticking'],
+    threat: ['trying to frighten me', 'making me afraid', "he's using fear", 'she is warning me of something bad'],
+    secrecy: ['wants me to keep quiet', "I can't tell anyone", 'tell nobody'],
+    'too-good': ["I didn't win anything", 'nobody gives away free money', 'fake lottery', 'that is unbelievable'],
+    'sob-story': ['making me feel bad', 'she wants me to feel sorry for her', 'playing on my kindness', 'fake tears', 'pulling at my heart', 'the violin solo', 'she is acting sad', 'trying to get sympathy', 'emotional blackmail', 'playing with my feelings'],
+    'generic-greeting': ["they don't know who I am", 'no name', 'it was sent to everyone'],
+    'disguised-link': ['fake website', "don't click it", 'the link goes somewhere else'],
+    'reply-elsewhere': ['replies go to somebody else', 'different email address'],
+    'risky-attachment': ["don't open the file", 'it has a virus in it', 'dangerous attachment'],
+    'asks-for-secrets': ['She wants my money!', "It's a finance scam!!!", 'asking for gift cards', 'they want my password', 'trying to get my bank account', 'phishing for my details'],
+  };
+  for (const [id, ways] of Object.entries(said)) for (const words of ways) assert.ok(namedTricks(words).includes(id), `${id}: ${words} → ${namedTricks(words)}`);
 });
 
 test('listing every trick at once does not count as spotting one', () => {

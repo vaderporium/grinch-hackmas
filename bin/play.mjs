@@ -5,8 +5,9 @@ import { createInterface } from 'node:readline';
 import { makeReport } from '../decoy/read-email.mjs';
 import { openCampaign } from '../src/campaign.mjs';
 import { openInDecoy } from '../src/decoy.mjs';
-import { answer } from '../src/fight.mjs';
+import { answer, choicesFor } from '../src/fight.mjs';
 import { spritesClient } from '../src/sprites.mjs';
+import { TRICKS } from '../src/tricks.mjs';
 import { makeScamtaClaus, makeVillain } from '../src/villain.mjs';
 
 const args = process.argv.slice(2);
@@ -57,7 +58,9 @@ campaign.close();
 function showTurn() {
   say(`${'❤️ '.repeat(fight.health)} ${villain.name}   |   ${'☕ '.repeat(fight.cocoa)} you`);
   say(`“${fight.current.attack}”\n   Evidence: ${fight.current.evidence}`);
-  say('What is the trick?');
+  say(`   The tell: ${TRICKS[fight.current.id].tell}`);
+  const choices = choicesFor(fight);
+  say(choices ? `What is the trick? ${choices.join(' / ')}` : 'What is the trick?');
 }
 
 function finalBoss() {
