@@ -29,8 +29,8 @@ test('the parcel scam becomes the Parcel Goblin, who demands the card number', (
 });
 
 test('each theme has a different villain', () => {
-  const names = ['parcel', 'prize', 'boss', 'tech-support', 'bank'].map((n) => makeVillain(report(n)).name);
-  assert.equal(new Set(names).size, 5);
+  const names = ['parcel', 'prize', 'boss', 'tech-support', 'bank', 'sob-story'].map((n) => makeVillain(report(n)).name);
+  assert.equal(new Set(names).size, 6);
 });
 
 test('a harmless email makes no villain', () => {

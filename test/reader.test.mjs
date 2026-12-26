@@ -98,3 +98,24 @@ test('stays fast on a hostile email', () => {
   makeReport(mail('<a '.repeat(60000) + '<!--'.repeat(20000), 'Content-Type: text/html\r\n'));
   assert.ok(Date.now() - start < 2000);
 });
+
+test('spots a sob story and gives it its own theme, even when the text is wrapped', () => {
+  const r = report('sob-story');
+  assert.ok(ids(r).includes('sob-story'));
+  assert.equal(r.theme, 'plea');
+  assert.equal(r.verdict, 'scam');
+  assert.deepEqual(r.wants, ['gift-cards', 'money']);
+  assert.match(r.signs.find((s) => s.id === 'sob-story').evidence, /I need your help/);
+});
+
+test('hides street addresses', () => {
+  const out = JSON.stringify(report('sob-story'));
+  assert.doesNotMatch(out, /Gumdrop|Nowhereville|99999/);
+  assert.match(out, /\[address\]/);
+});
+
+test('odd punctuation in a plea does not hide it', () => {
+  const r = makeReport(mail("I'm trying so hard to take care of my family and I need\r\nYOuR! Help. Please send $100 in a gift card."));
+  assert.ok(ids(r).includes('sob-story'));
+  assert.equal(r.verdict, 'scam');
+});

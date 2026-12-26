@@ -24,6 +24,12 @@ export const TRICKS = {
     lesson: 'You can’t win a contest you never entered.',
     spot: /\b(too good|never entered|unrealistic|fake (prize|gift|win)|no such (prize|thing))\b/i,
   },
+  'sob-story': {
+    name: 'the violin solo',
+    attack: 'Weep for me! WEEP! And then fetch thy wallet!',
+    lesson: 'Scams pull on your kindness. Help people you can check are real.',
+    spot: /\b(sob stor(y|ies)|guilt\w*|pity|sympathy|emotion\w*|manipulat\w*|heart ?strings?|fake family)\b/i,
+  },
   'generic-greeting': {
     name: 'the nameless greeting',
     attack: 'Greetings, dear… er… customer-shaped person!',
@@ -68,4 +74,4 @@ export const WANTS = {
   money: 'money',
 };
 
-export const THEMES = ['parcel', 'prize', 'boss', 'tech-support', 'bank', 'mystery'];
+export const THEMES = ['parcel', 'prize', 'boss', 'tech-support', 'bank', 'plea', 'mystery'];

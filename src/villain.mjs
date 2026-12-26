@@ -6,6 +6,7 @@ const CAST = {
   boss: ['The Bossquerade', 'Middle Manager of Mischief'],
   'tech-support': ['The Helpless Desk', 'Keeper of the Imaginary Virus'],
   bank: ['Count Overdraftula', 'Drainer of Accounts'],
+  plea: ['Madame Boo-Hoo-Ho-Ho', 'Soloist of the World’s Tiniest Violin'],
   mystery: ['The Fruitcake of Unknown Origin', 'Nobody Ordered It, Everybody Got One'],
 };
 

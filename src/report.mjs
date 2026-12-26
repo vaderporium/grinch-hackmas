@@ -20,7 +20,7 @@ export function checkReport(text) {
   need(['scam', 'suspicious', 'no-tricks-found'].includes(data.verdict), 'verdict');
   need(THEMES.includes(data.theme), 'theme');
   need(words(data.senderDomain, 300), 'sender');
-  need(list(data.signs, 9) && data.signs.every((s) => s && Object.hasOwn(TRICKS, s.id) && words(s.evidence, 140)), 'signs');
+  need(list(data.signs, 10) && data.signs.every((s) => s && Object.hasOwn(TRICKS, s.id) && words(s.evidence, 140)), 'signs');
   need(new Set(data.signs.map((s) => s.id)).size === data.signs.length, 'repeated signs');
   need(list(data.wants, 9) && data.wants.every((w) => typeof w === 'string' && Object.hasOwn(WANTS, w)), 'wants');
   need(list(data.links, 10) && data.links.every((l) => l && words(l.shown, 300) && words(l.goesTo, 300)), 'links');

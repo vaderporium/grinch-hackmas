@@ -15,6 +15,7 @@ const PRESSURE = [
   ['threat', /\b(suspended|destroyed|deleted|terminated|arrest(ed)?|legal action|locked|closed|penalty|prosecuted)\b/i],
   ['secrecy', /\b(confidential|keep this (a )?(secret|private|between)|(don['’]t|do not) tell|tell no one)\b/i],
   ['too-good', /\b(you have won|you['’]ve won|winner|lottery|jackpot|inheritance|free (gift|money)|guaranteed)\b/i],
+  ['sob-story', /\b((need|beg(ging)? for|desperate for) your[!.]? help|please help (me|us)|my (family|child|children|mother|father) (is|are|needs?)|(care of|feed|support) my (family|child|children|kids|mother|father)|stranded|homeless|for surgery)\b/i],
   ['generic-greeting', /\bdear (customer|user|winner|friend|sir|madam|account holder|member|client)\b/i],
 ];
 
@@ -33,15 +34,18 @@ const PROMISES_NOT_TO = /\b(never|will not|won['’]t|do not|don['’]t)\s+(ask|
 
 const THEMES = [
   ['parcel', /\b(parcel|package|delivery|courier|depot)\b/i],
-  ['boss', /\b(boss|gift ?cards?|in a meeting|at your desk)\b/i],
+  ['boss', /\b(boss|in a meeting|at your desk)\b/i],
   ['prize', /\b(won|lottery|prize|jackpot|inheritance)\b/i],
   ['tech-support', /\b(virus|technician|remote access|infected)\b/i],
   ['bank', /\b(bank|account|savings)\b/i],
+  ['plea', /\b(your[!.]? help|please help|my family|stranded|charity|donat(e|ion))\b/i],
 ];
 
 export function makeReport(raw) {
   const mail = parseEmail(raw);
-  const sentences = `${mail.subject}\n${mail.text}`.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
+  // Plain-text mail is wrapped at about 75 characters, so a long line runs on into the next.
+  const unwrapped = mail.text.replace(/([^\n]{55,})\n(?=\S)/g, '$1 ');
+  const sentences = `${mail.subject}\n${unwrapped}`.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
   const signs = [];
   const add = (id, evidence) => signs.push({ id, evidence: redact(evidence).slice(0, 140) });
 
@@ -244,6 +248,7 @@ function redact(text) {
   return text
     .replace(/\S+@\S+/g, '[address]')
     .replace(/https?:\/\/\S+|www\.\S+/gi, '[link]')
+    .replace(/\b\d{1,6}\s+([\w'.-]+\s+){1,4}(street|st|avenue|ave|road|rd|drive|dr|lane|ln|boulevard|blvd|court|ct|way)\b.*/gi, '[address]')
     .replace(/\+?\d[\d ().-]{6,}\d/g, '[number]')
     .replace(/\b(dear|hello|hi)\s+((?!customer|user|winner|friend|sir|madam|account|member|client|there)[^\s,]+(\s+[^\s,]+){0,2}),/gi, '$1 [name],');
 }

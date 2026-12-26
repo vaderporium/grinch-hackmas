@@ -8,6 +8,7 @@ const CLUES = {
   boss: 'A red hat, size extra smug.',
   'tech-support': 'A phone bill for one very large sleigh.',
   bank: 'A withdrawal slip that smells of peppermint and guilt.',
+  plea: 'A damp handkerchief embroidered “Property of the Workshop”.',
   mystery: 'Half a fruitcake with a bite mark shaped like a beard.',
 };
 

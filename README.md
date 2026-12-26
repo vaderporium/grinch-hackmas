@@ -6,7 +6,7 @@ Built for [Fly.io Hack-mas 2026](https://fly.io/hackmas/).
 
 ## Status
 
-Day 1 (December 26). Working: the email reader, the decoy, the fights and the campaign memory. Not built yet: the web page, the inbox, voice and Claude. No Sprites connector is in use yet.
+Day 1 (December 26). Working: the inbox reader through the AgentMail connector, the decoy, the fights and the campaign memory. Not built yet: the web page, voice and Claude.
 
 ## Try it
 
