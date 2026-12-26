@@ -61,10 +61,10 @@ export const makeReport = (raw) => reportOn(parseEmail(raw));
 
 function reportOn(mail) {
   // Plain-text mail is wrapped at about 75 characters, so a long line runs on into the next.
-  const unwrapped = mail.text.replace(/([^\n]{55,})\n(?=\S)/g, '$1 ');
+  const unwrapped = mail.text.replace(/(?<=[^\n]{55})\n(?=\S)/g, ' ');
   const sentences = `${mail.subject}\n${unwrapped}`.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
   const signs = [];
-  const add = (id, evidence) => signs.push({ id, evidence: redact(evidence).slice(0, 140) });
+  const add = (id, evidence) => signs.push({ id, evidence: redact(evidence.slice(0, 1000)).slice(0, 140) });
 
   for (const [id, pattern] of PRESSURE) {
     const hit = sentences.find((s) => pattern.test(s));
@@ -127,6 +127,8 @@ export function parseEmail(raw) {
 const squash = (text) => text.replace(/\s+/g, '');
 
 function walk(source, found, depth) {
+  // A part with no headers starts with its blank line.
+  if (depth && source.startsWith('\n')) source = `\n${source}`;
   const split = source.indexOf('\n\n');
   const headers = readHeaders(split < 0 ? source : source.slice(0, split));
   const body = split < 0 ? '' : source.slice(split + 2);

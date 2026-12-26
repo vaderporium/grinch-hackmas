@@ -134,7 +134,10 @@ test('the words are kept as plain text, with links that cannot be clicked and no
   assert.equal(original.cut, false);
 });
 
-test('a very long email is marked as cut', () => {
+test('a very long email is read quickly and marked as cut', () => {
+  const start = Date.now();
+  for (const filler of ['x', 'word ', 'a@', 'http://', '1 ']) readEmail(`Subject: x\n\nurgent ${filler.repeat(900_000 / filler.length)}`);
+  assert.ok(Date.now() - start < 5000, `${Date.now() - start} ms`);
   const { original } = readEmail(`Subject: x\n\n${'word '.repeat(50_000)}`);
   assert.equal(original.cut, true);
   assert.ok(original.text.length <= 100_000);
