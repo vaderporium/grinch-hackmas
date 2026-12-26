@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#7a0f2b">
+<title>Grin:)ch</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23ff8a1f'/%3E%3Cpath d='M8 18q8 10 16 0' stroke='%23300' stroke-width='3' fill='none'/%3E%3Ccircle cx='11' cy='12' r='2'/%3E%3Ccircle cx='21' cy='12' r='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/game.js"></script>
+</head>
+<body>
+<div id="snow" aria-hidden="true"></div>
+<div class="lights" id="lights" aria-hidden="true"></div>
+<header>
+  <h1>Grin<span class="eyes">:</span><span class="smile">)</span>ch</h1>
+  <p>Thy scams, my monsters</p>
+  <button id="sound" class="small" type="button" aria-pressed="true">🔔 Voice on</button>
+</header>
+<main>
+  <section class="host" aria-live="polite">
+    <svg viewBox="0 0 120 130" role="img" aria-label="Grin:)ch, a grinning orange dungeon master in a dreadful sweater">
+      <path d="M18 130q0-46 42-46t42 46z" fill="#14807a"/>
+      <path d="M22 112l8-8 8 8 8-8 8 8 8-8 8 8 8-8 8 8 8-8 5 6" fill="none" stroke="#ffe14d" stroke-width="4"/>
+      <circle cx="60" cy="123" r="6" fill="#ff3d7f"/>
+      <circle cx="60" cy="52" r="38" fill="#ff8a1f"/>
+      <path d="M24 34L20 8l22 12zM96 34l4-26-22 12z" fill="#8e2fc9"/>
+      <circle cx="20" cy="8" r="5" fill="#ffe14d" class="blink"/><circle cx="100" cy="8" r="5" fill="#5dffb0" class="blink late"/>
+      <circle cx="46" cy="44" r="8" fill="#fff"/><circle cx="74" cy="44" r="8" fill="#fff"/>
+      <circle cx="48" cy="46" r="4"/><circle cx="72" cy="46" r="4"/>
+      <path d="M32 60q28 34 56 0q-28 12-56 0z" fill="#4a0d18"/>
+      <path d="M42 64l5 8 5-6zM68 66l5 6 5-8z" fill="#fff"/>
+      <path d="M36 33l16 4M84 33l-16 4" stroke="#4a0d18" stroke-width="4" stroke-linecap="round"/>
+    </svg>
+    <p id="says" class="bubble"></p>
+  </section>
+  <p id="notice" class="notice" role="status" hidden></p>
+  <div id="stage"></div>
+  <section class="card" id="trophies"></section>
+  <details class="card" id="files"><summary>🗂️ Case files</summary><div id="records"></div></details>
+  <p class="fine">Emails are opened in a throwaway machine with its internet blocked. Links are never visited and attachments are never opened. Never reply to a real scammer.</p>
+</main>
+</body>
+</html>

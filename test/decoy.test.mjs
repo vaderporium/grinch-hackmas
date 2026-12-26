@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
-import { makeReport } from '../decoy/read-email.mjs';
+import { readEmail } from '../decoy/read-email.mjs';
 import { spritesClient } from '../src/sprites.mjs';
 import { openInDecoy } from '../src/decoy.mjs';
 
@@ -25,7 +25,7 @@ async function fakeSprites(t, { policy = DENY, online = false, output, failWrite
     if (path.endsWith('/fs/write')) { mail = body; return failWrite ? send(500, { error: 'disk trouble' }) : send(200, {}); }
     if (path.endsWith('/exec')) {
       const { argv } = JSON.parse(body);
-      const stdout = argv.join(' ').includes('read-email') ? output ?? JSON.stringify(makeReport(mail)) : online ? 'online' : 'offline';
+      const stdout = argv.join(' ').includes('read-email') ? output ?? JSON.stringify(readEmail(mail)) : online ? 'online' : 'offline';
       return send(200, { type: 'exec', exit_status: 0, stdout, stderr: '' });
     }
     if (req.method === 'DELETE') { sprites.delete(path.split('/').pop()); return send(204); }

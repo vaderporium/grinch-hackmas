@@ -46,7 +46,7 @@ if (fight.status === 'fighting') {
   say('Thou hast wandered off. This fight does not count.');
 } else {
   campaign.record(fight);
-  if (waiting) campaign.monsterFought(waiting.id);
+  if (waiting && fight.status === 'won') campaign.monsterFought(waiting.id);
   const lastWords = fight.status === 'won' ? villain.victory : villain.defeat;
   if (lastWords) say(`“${lastWords}”`);
   say(fight.status === 'won' ? `🏆 ${villain.name} is defeated!` : `💀 ${villain.name} wins, and Grin:)ch will remember this.`);

@@ -6,7 +6,7 @@ Built for [Fly.io Hack-mas 2026](https://fly.io/hackmas/).
 
 ## Status
 
-December 26. Working: the inbox (AgentMail connector), the decoy, the fights, the campaign memory, and villain lines written by Claude (Anthropic connector) with prewritten ones as backup. Not built yet: the web page and voice.
+December 26. Working: the game page, the inbox (AgentMail connector), the decoy, the fights, the campaign memory, Grin:)ch's voice and hearing (Deepgram connector), and villain lines written by Claude (Anthropic connector) with prewritten ones as backup.
 
 ## Try it
 
@@ -26,14 +26,18 @@ Every email in `samples/` is made up and uses reserved `.example` addresses.
 
 Claude gets the decoy's report, never the email itself, and has no tools. It writes the words only: the villain's name, health and tricks come from the game's rules.
 
-The game never sends mail. It deletes an email after saving its monster only if `GRINCH_DELETE_MAIL=yes` is set.
+The game never sends mail. For each email it saves a text-only case file: the original words with links made unclickable, the scam signs, and the game text. With `GRINCH_DELETE_MAIL=yes` it then deletes the original for good, but only once the whole email is in the case file.
+
+## The game page
+
+`node bin/serve.mjs` serves the page on port 8080. It is for one player and has no login of its own, so keep the Sprite's URL private. The page checks the inbox only while it is open and in use, so the Sprite can sleep.
 
 ## How the decoy works
 
 1. The main Sprite forks `grinch-decoy-template`. The fork inherits a network policy that denies all outbound traffic.
 2. The policy and a live connection test are checked before the decoy gets the email.
 3. `decoy/read-email.mjs` reads the email as text. It never follows a link, and it drops attachments and remote images unopened.
-4. Only a short report comes back. The main Sprite treats it as untrusted and accepts known values only.
+4. A short report and the email's plain words come back. The main Sprite treats both as untrusted: the report may hold known values only, and the words are only ever shown as text.
 5. The decoy is destroyed, whether or not the reading worked.
 
 `scripts/setup-template.mjs` prepares the template. `scripts/check-decoy.mjs` runs all of this against Fly.io for every sample. Both read a Sprites token from `SPRITES_TOKEN`. The main Sprite's token should be limited to names starting with `grinch-decoy-`.

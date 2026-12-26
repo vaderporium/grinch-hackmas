@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { parseEmail, makeReport } from '../decoy/read-email.mjs';
+import { parseEmail, makeReport, readEmail } from '../decoy/read-email.mjs';
 
 const sample = (n) => readFileSync(new URL(`../samples/${n}.eml`, import.meta.url), 'utf8');
 const report = (n) => makeReport(sample(n));
@@ -118,4 +118,24 @@ test('odd punctuation in a plea does not hide it', () => {
   const r = makeReport(mail("I'm trying so hard to take care of my family and I need\r\nYOuR! Help. Please send $100 in a gift card."));
   assert.ok(ids(r).includes('sob-story'));
   assert.equal(r.verdict, 'scam');
+});
+
+test('the words are kept as plain text, with links that cannot be clicked and no attachments', () => {
+  const { original } = readEmail([
+    'From: "Elf" <elf@scam.example>', 'Subject: Hi', 'Content-Type: multipart/mixed; boundary=b', '',
+    '--b', 'Content-Type: text/plain', '', 'Dear Sam, see https://bad.example/x\u0007 now.',
+    '--b', 'Content-Type: text/html', '', '<p>Other <a href="https://worse.example/y">words</a></p><script>evil()</script>',
+    '--b', 'Content-Type: application/zip', 'Content-Disposition: attachment; filename="a.zip"', '', 'UEsDBSECRET', '--b--',
+  ].join('\n'));
+  assert.equal(original.from, '"Elf" <elf@scam.example>');
+  assert.match(original.text, /Dear Sam, see hxxps:\/\/bad\[\.\]example\/x now\./);
+  assert.match(original.text, /Other words/);
+  assert.doesNotMatch(JSON.stringify(original), /https:|evil|SECRET|<p>|\\u0007/);
+  assert.equal(original.cut, false);
+});
+
+test('a very long email is marked as cut', () => {
+  const { original } = readEmail(`Subject: x\n\n${'word '.repeat(50_000)}`);
+  assert.equal(original.cut, true);
+  assert.ok(original.text.length <= 100_000);
 });

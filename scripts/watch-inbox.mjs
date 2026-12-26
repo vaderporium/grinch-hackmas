@@ -2,7 +2,7 @@
 //   node scripts/watch-inbox.mjs [minutes]      0, the default, checks once
 // It stops by itself, because a watching Sprite can't sleep and costs money.
 // Needs SPRITES_TOKEN, AGENTMAIL_GATEWAY, ANTHROPIC_GATEWAY, GRINCH_INBOX and GRINCH_OWNER.
-// Set GRINCH_DELETE_MAIL=yes to delete each email for good once its monster is saved.
+// Set GRINCH_DELETE_MAIL=yes to delete each email for good once its record is saved.
 import { mkdirSync } from 'node:fs';
 import { setTimeout as wait } from 'node:timers/promises';
 import { openCampaign } from '../src/campaign.mjs';

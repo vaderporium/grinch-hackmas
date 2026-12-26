@@ -2,13 +2,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFileSync } from 'node:fs';
-import { makeReport } from '../decoy/read-email.mjs';
+import { makeReport, readEmail } from '../decoy/read-email.mjs';
 import { openCampaign } from '../src/campaign.mjs';
 import { startFight } from '../src/fight.mjs';
 import { checkInbox } from '../src/keeper.mjs';
 import { storyteller, dress } from '../src/storyteller.mjs';
 import { makeVillain } from '../src/villain.mjs';
 
+const readSample = (n) => readEmail(readFileSync(new URL(`../samples/${n}.eml`, import.meta.url), 'utf8'));
 const report = (n) => makeReport(readFileSync(new URL(`../samples/${n}.eml`, import.meta.url), 'utf8'));
 
 function setup(mail, { deleteAfter = false, open, tell = async (villain) => villain, dailyLimit } = {}) {
@@ -20,11 +21,11 @@ function setup(mail, { deleteAfter = false, open, tell = async (villain) => vill
     read: async (id) => ({ message_id: id, from: 'p@inbox.example', subject: id, text: 'x' }),
     remove: async (id) => deleted.push(id),
   };
-  const run = () => checkInbox({
-    inbox, campaign, tell, deleteAfter, dailyLimit,
-    open: open ?? (async (email) => { const name = /=\?utf-8\?B\?(.+)\?=/.exec(email)[1]; const id = Buffer.from(name, 'base64').toString(); opened.push(id); return { report: report(id) }; }),
+  const run = (more) => checkInbox({
+    inbox, campaign, tell, deleteAfter, dailyLimit, ...more,
+    open: open ?? (async (email) => { const name = /=\?utf-8\?B\?(.+)\?=/.exec(email)[1]; const id = Buffer.from(name, 'base64').toString(); opened.push(id); return readSample(id); }),
   });
-  return { run, campaign, deleted, opened };
+  return { run, campaign, deleted, opened, inbox };
 }
 
 test('each new email becomes one monster, oldest first, and is never opened twice', async () => {
@@ -57,6 +58,40 @@ test('emails are only deleted when deleting is switched on, and only after savin
   const on = setup(['parcel'], { deleteAfter: true });
   await on.run();
   assert.deepEqual(on.deleted, ['parcel']);
+});
+
+test('the record keeps the words, the scam signs and the game text', async () => {
+  const s = setup(['tech-support']);
+  await s.run();
+  const [record] = s.campaign.records();
+  assert.ok(record.original.subject && record.original.text.length > 50);
+  assert.ok(record.report.signs.length);
+  assert.ok(record.villain.entrance);
+});
+
+test('an email too long to record in full is not deleted', async () => {
+  const s = setup(['parcel'], { deleteAfter: true, open: async () => { const read = readSample('parcel'); read.original.cut = true; return read; } });
+  await s.run();
+  await s.run();
+  assert.deepEqual(s.deleted, []);
+});
+
+test('a delete that failed is tried again without opening the email twice', async () => {
+  const s = setup(['parcel']);
+  await s.run();
+  s.inbox.remove = async () => { throw new Error('mail trouble'); };
+  await s.run({ deleteAfter: true });
+  s.inbox.remove = async (id) => s.deleted.push(id);
+  await s.run({ deleteAfter: true });
+  assert.deepEqual(s.deleted, ['parcel']);
+  assert.deepEqual(s.opened, ['parcel']);
+});
+
+test('an email read before records existed is not deleted', async () => {
+  const s = setup(['parcel'], { deleteAfter: true });
+  s.campaign.saveMonster('parcel', makeVillain(report('parcel')), {});
+  await s.run();
+  assert.deepEqual(s.deleted, []);
 });
 
 test('an email the decoy cannot read is kept, and given up on after three tries', async () => {

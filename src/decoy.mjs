@@ -1,6 +1,6 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { checkReport } from './report.mjs';
+import { checkReading } from './report.mjs';
 
 export const TEMPLATE = 'grinch-decoy-template';
 export const READER_PATH = '/opt/grinch/read-email.mjs';
@@ -30,9 +30,9 @@ export async function openInDecoy(client, email, { onStep = () => {} } = {}) {
     onStep('Outbound network is blocked');
 
     await client.writeFile(decoy, '/tmp/scam.eml', email);
-    const report = checkReport(await client.run(decoy, ['node', READER_PATH, '/tmp/scam.eml']));
+    const reading = checkReading(await client.run(decoy, ['node', READER_PATH, '/tmp/scam.eml']));
     onStep('The email has been read');
-    return { decoy, report };
+    return { decoy, ...reading };
   } finally {
     // If the fork call itself failed, the decoy may still exist, so try anyway.
     try {

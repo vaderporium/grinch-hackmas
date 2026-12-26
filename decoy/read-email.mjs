@@ -1,11 +1,13 @@
 // Runs inside the decoy: a throwaway Sprite with all outbound network blocked.
 // It reads an email as text and writes a short report. It never follows a link,
 // never opens an attachment, and keeps no personal details in the report.
+// The email's own words are returned separately, as plain text, for the player's case file.
 // One file and no dependencies, so the decoy needs nothing but Node.
 import { readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const MAX_BYTES = 1_000_000;
+const MAX_WORDS = 100_000;
 const MAX_DEPTH = 5;
 const RISKY_TYPES = new Set(['exe', 'scr', 'js', 'vbs', 'bat', 'cmd', 'msi', 'iso', 'img', 'lnk', 'jar', 'apk', 'dmg', 'pkg',
   'zip', 'rar', '7z', 'html', 'htm', 'svg', 'docm', 'xlsm', 'pptm']);
@@ -41,8 +43,23 @@ const THEMES = [
   ['plea', /\b(your[!.]? help|please help|my family|stranded|charity|donat(e|ion))\b/i],
 ];
 
-export function makeReport(raw) {
+export function readEmail(raw) {
   const mail = parseEmail(raw);
+  const text = asWords(mail.everyWord);
+  return {
+    report: reportOn(mail),
+    original: {
+      from: asWords(mail.from).slice(0, 300),
+      subject: asWords(mail.subject).slice(0, 1000),
+      text: text.slice(0, MAX_WORDS),
+      cut: text.length > MAX_WORDS || String(raw).length > MAX_BYTES,
+    },
+  };
+}
+
+export const makeReport = (raw) => reportOn(parseEmail(raw));
+
+function reportOn(mail) {
   // Plain-text mail is wrapped at about 75 characters, so a long line runs on into the next.
   const unwrapped = mail.text.replace(/([^\n]{55,})\n(?=\S)/g, '$1 ');
   const sentences = `${mail.subject}\n${unwrapped}`.split(/(?<=[.!?])\s+|\n+/).map((s) => s.trim()).filter(Boolean);
@@ -95,9 +112,11 @@ export function parseEmail(raw) {
   const text = found.plain.join('\n').trim() || html.text;
   return {
     subject: decodeWords(headers.subject ?? ''),
+    from: decodeWords(headers.from ?? ''),
     fromDomain: domainOf(headers.from),
     replyDomain: domainOf(headers['reply-to']),
     text,
+    everyWord: found.plain.length && html.text ? `${text}\n\n[The web version said]\n${html.text}` : text,
     links: html.links,
     attachments: found.attachments,
     imagesRemoved: html.images,
@@ -244,6 +263,13 @@ function unescapeHtml(text) {
     code ? (Number(code) <= 0x10ffff ? String.fromCodePoint(Number(code)) : '') : names[name] ?? whole);
 }
 
+// Links can't be clicked by accident, and control characters are dropped.
+function asWords(text) {
+  return text
+    .replace(/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, '')
+    .replace(/\bhttp(s?):\/\/([^\s/]+)/gi, (_, s, host) => `hxxp${s}://${defang(host)}`);
+}
+
 function redact(text) {
   return text
     .replace(/\S+@\S+/g, '[address]')
@@ -254,5 +280,5 @@ function redact(text) {
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  process.stdout.write(JSON.stringify(makeReport(readFileSync(process.argv[2] ?? 0, 'utf8'))));
+  process.stdout.write(JSON.stringify(readEmail(readFileSync(process.argv[2] ?? 0, 'utf8'))));
 }

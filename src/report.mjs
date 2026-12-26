@@ -1,5 +1,21 @@
 import { THEMES, TRICKS, WANTS } from './tricks.mjs';
 
+// What a decoy sends back: the report, plus the email's own words for the case file.
+export function checkReading(text) {
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error('Bad decoy report: not JSON');
+  }
+  const report = checkReport(JSON.stringify(data?.report ?? null));
+  const { from, subject, text: words, cut } = data.original ?? {};
+  if (![[from, 300], [subject, 1000], [words, 100_000]].every(([value, max]) => typeof value === 'string' && value.length <= max)) {
+    throw new Error('Bad decoy report: original words');
+  }
+  return { report, original: { from, subject, text: words, cut: cut !== false } };
+}
+
 // The decoy has read hostile text, so its report is not trusted. Only known
 // values in the expected shape get through, and everything else is dropped.
 export function checkReport(text) {

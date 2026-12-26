@@ -1,0 +1,246 @@
+// Everything from an email is shown with textContent, so it can only ever be words.
+const FACES = { parcel: '👺📦', prize: '🎰🤑', boss: '👹👔', 'tech-support': '👾💻', bank: '🧛💰', plea: '😭🎻', mystery: '👻❓', scamta: '🎅😈' };
+const SAMPLES = { parcel: '📦 Parcel', prize: '🎰 Prize', boss: '👔 Boss', 'tech-support': '💻 Tech support', bank: '💰 Bank', 'sob-story': '🎻 Sob story', 'real-reminder': '🦷 Harmless one' };
+const IDLE_AFTER = 10 * 60_000;
+const $ = (id) => document.getElementById(id);
+const el = (tag, props = {}, ...children) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter((child) => child !== null && child !== undefined));
+  return node;
+};
+
+let state = null;
+let drawn = '';
+let lastScene = '';
+let lastTap = Date.now();
+let leftFight = false;
+let sound = localStorage.getItem('sound') !== 'off';
+const speaker = new Audio();
+
+async function call(path, body) {
+  const options = body === undefined ? {} : { method: 'POST', headers: { 'x-grinch': '1', 'content-type': 'application/json' }, body: JSON.stringify(body) };
+  const response = await fetch(`/api/${path}`, options);
+  const reply = await response.json();
+  if (!response.ok) throw new Error(reply.error);
+  return reply;
+}
+
+function complain(problem) {
+  $('notice').textContent = problem.message || 'The sleigh lost its signal. Try again.';
+  $('notice').hidden = false;
+}
+
+async function act(path, body = {}) {
+  try {
+    show(await call(path, body));
+    return true;
+  } catch (problem) {
+    complain(problem);
+    return false;
+  }
+}
+
+function show(next) {
+  state = next;
+  const look = JSON.stringify([state, leftFight]);
+  if (look === drawn) return;
+  drawn = look;
+  const { fight, busy, monster, notice } = state;
+  const inFight = Boolean(fight) && (fight.status === 'fighting' || !leftFight);
+  $('notice').textContent = notice;
+  $('notice').hidden = !notice;
+  $('says').textContent = inFight ? fight.says
+    : busy ? 'Stand back! I am shaking the globe!'
+      : monster ? 'Ooh, somebody nasty is at the door!'
+        : 'Welcome, brave one! Bring me a scam and I shall knit it into a MONSTER!';
+  $('stage').replaceChildren(inFight ? drawFight(fight) : busy ? drawGlobe() : monster ? drawPoster(monster) : drawMail());
+  drawTrophies();
+  const scene = inFight ? 'fight' : busy ? 'globe' : monster ? 'poster' : 'mail';
+  if (scene !== lastScene) scrollTo({ top: 0, behavior: 'smooth' });
+  lastScene = scene;
+}
+
+function drawMail() {
+  const paste = el('textarea', { rows: 5, placeholder: 'Paste the words of a scam here', ariaLabel: 'Email text' });
+  return el('section', { className: 'card' },
+    el('h2', { textContent: 'Feed me a scam' }),
+    el('p', { textContent: 'Forward or send one from your own email to:' }),
+    el('p', { className: 'address', textContent: state.inboxAddress }),
+    el('div', { className: 'row' },
+      button('📋 Copy address', () => navigator.clipboard.writeText(state.inboxAddress).then(() => complain({ message: 'Copied!' }), complain), 'plain'),
+      button('📬 Check the mail', () => act('check'))),
+    el('h3', { textContent: 'Or fight a made-up one' }),
+    el('div', { className: 'row' }, ...Object.entries(SAMPLES).map(([sample, name]) => button(name, () => act('open', { sample }), 'plain'))),
+    el('details', {}, el('summary', { textContent: '✂️ Or paste one' }), paste, button('Unwrap it', () => act('open', { text: paste.value }), 'big')));
+}
+
+function drawGlobe() {
+  return el('section', { className: 'card poster' },
+    el('h2', { textContent: 'Opening it in the snow globe' }),
+    el('div', { className: 'globe', textContent: '✉️' }),
+    el('p', { textContent: 'It is sealed inside a throwaway machine. Nothing gets out.' }),
+    el('ul', { className: 'steps' }, ...state.steps.map((step) => el('li', { textContent: `❄️ ${step}` }))));
+}
+
+function drawPoster({ villain, report }) {
+  return el('section', { className: 'card poster' },
+    el('span', { className: 'face', textContent: FACES[villain.theme] }),
+    el('h2', { textContent: villain.name }),
+    el('p', { textContent: villain.title }),
+    report?.links?.length ? el('p', { textContent: `🔗 Links found and never visited: ${report.links.map((link) => link.goesTo).join(', ')}` }) : null,
+    report?.attachments?.length ? el('p', { textContent: `📎 Attachments thrown away: ${report.attachments.map((file) => file.type).join(', ')}` }) : null,
+    button('⚔️ FIGHT!', () => fightNow({}), 'big'));
+}
+
+function drawFight(fight) {
+  const over = fight.status !== 'fighting';
+  const card = el('section', { className: `card poster fight ${fight.result ?? ''}` },
+    el('span', { className: 'face', textContent: fight.status === 'won' ? '🏆' : FACES[fight.villain.theme] }),
+    el('h2', { textContent: fight.villain.name }),
+    el('div', { className: 'meters' },
+      meter('Monster', '❤️', '🖤', fight.health, fight.maxHealth),
+      meter('Your cocoa', '☕', '💧', fight.cocoa, 3)));
+  if (over) {
+    card.append(
+      el('p', { className: 'attack', textContent: `“${fight.lastWords}”` }),
+      el('h2', { textContent: fight.status === 'won' ? 'YOU WIN!' : 'Out of cocoa!' }),
+      button(fight.status === 'won' ? '🎄 Onward!' : '☕ Refill and try again', () => { leftFight = true; show(state); }, 'big'));
+    return card;
+  }
+  const words = el('input', { placeholder: 'What trick is this?', ariaLabel: 'Name the trick', maxLength: 500, autocomplete: 'off', enterKeyHint: 'send' });
+  const send = async () => { if (words.value.trim() && await act('answer', { words: words.value })) speak(); };
+  words.addEventListener('keydown', (event) => { if (event.key === 'Enter') send(); });
+  card.append(
+    el('p', { className: 'attack', textContent: `“${fight.attack}”` }),
+    el('p', { className: 'evidence' }, el('b', { textContent: 'From the email: ' }), fight.evidence),
+    el('div', { className: 'row answer' }, words, button('Zing!', send)),
+    el('div', { className: 'row' }, microphone(words), button('🔊 Say it again', () => speak(true), 'plain')),
+    el('p', { textContent: 'Say how the trick works, in your own words.' }));
+  return card;
+}
+
+function drawTrophies() {
+  const { clues, grudges, scamtaUnlocked } = state;
+  const left = 3 - clues.length;
+  $('trophies').replaceChildren(...[
+    el('h2', { textContent: '🔎 Who is behind it all?' }),
+    ...clues.map(({ clue }) => el('p', { textContent: `✨ ${clue}` })),
+    scamtaUnlocked
+      ? button('🎅 Face SCAMTA CLAUS', () => fightNow({ scamta: true }), 'big')
+      : el('p', { textContent: `Beat ${left} more ${left === 1 ? 'kind' : 'kinds'} of villain to find out.` }),
+    grudges ? el('p', { textContent: `Grin:)ch remembers ${grudges} ${grudges === 1 ? 'trick' : 'tricks'} that got you.` }) : null,
+  ].filter(Boolean));
+}
+
+async function fightNow(which) {
+  leftFight = false;
+  if (await act('fight', which)) speak();
+}
+
+function meter(name, full, empty, left, most) {
+  return el('div', { ariaLabel: `${name}: ${left} of ${most}` }, el('b', { textContent: name }), full.repeat(left) + empty.repeat(most - left));
+}
+
+function button(name, onclick, className = '') {
+  return el('button', { type: 'button', textContent: name, className, onclick });
+}
+
+function speak(always) {
+  if (!sound && !always) return;
+  speaker.src = `/api/voice?t=${Date.now()}`;
+  speaker.play().catch((problem) => { if (always) complain(problem); });
+}
+
+function microphone(words) {
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return null;
+  let recorder = null;
+  const talk = button('🎤 Say it', async () => {
+    if (recorder) return recorder.stop();
+    try {
+      speaker.pause();
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const pieces = [];
+      recorder = new MediaRecorder(stream);
+      recorder.ondataavailable = (event) => pieces.push(event.data);
+      recorder.onstop = async () => {
+        const type = recorder.mimeType;
+        recorder = null;
+        stream.getTracks().forEach((track) => track.stop());
+        talk.textContent = '👂 Listening…';
+        try {
+          const response = await fetch('/api/listen', { method: 'POST', headers: { 'x-grinch': '1', 'content-type': type }, body: new Blob(pieces) });
+          const heard = await response.json();
+          if (!response.ok) throw new Error(heard.error);
+          if (heard.words) words.value = heard.words;
+          else complain({ message: 'I heard only jingling. Try again, or type it.' });
+        } catch (problem) {
+          complain(problem);
+        }
+        talk.textContent = '🎤 Say it';
+      };
+      recorder.start();
+      setTimeout(() => { if (recorder?.state === 'recording') recorder.stop(); }, 15_000);
+      talk.textContent = '⏹️ Done';
+    } catch {
+      recorder = null;
+      complain({ message: 'I can’t use the microphone. You can type instead.' });
+    }
+  }, 'plain');
+  return talk;
+}
+
+function drawRecord({ readAt, original, report, villain }) {
+  return el('div', { className: 'record' },
+    el('h3', { textContent: villain?.name ?? 'No tricks found' }),
+    el('p', { textContent: `Read ${new Date(`${readAt.replace(' ', 'T')}Z`).toLocaleString()}` }),
+    el('b', { textContent: 'Scam signs' }),
+    el('ul', {}, ...(report?.signs ?? []).map((sign) => el('li', { textContent: `${sign.id.replace(/-/g, ' ')}: ${sign.evidence}` }))),
+    villain ? el('p', {}, el('b', { textContent: 'Game text: ' }), [villain.entrance, ...villain.tricks.map((trick) => trick.attack)].join(' ')) : null,
+    original ? el('details', {}, el('summary', { textContent: 'The original words' }),
+      el('pre', { textContent: `From: ${original.from}\nSubject: ${original.subject}\n\n${original.text}` })) : null);
+}
+
+$('files').addEventListener('toggle', async () => {
+  if (!$('files').open) return;
+  try {
+    const records = await call('records');
+    $('records').replaceChildren(...(records.length ? records.map(drawRecord) : [el('p', { textContent: 'Nothing yet.' })]));
+  } catch (problem) {
+    complain(problem);
+  }
+});
+
+function drawSound() {
+  $('sound').textContent = sound ? '🔔 Voice on' : '🔕 Voice off';
+  $('sound').ariaPressed = String(sound);
+}
+$('sound').addEventListener('click', () => {
+  sound = !sound;
+  localStorage.setItem('sound', sound ? 'on' : 'off');
+  if (!sound) speaker.pause();
+  drawSound();
+});
+document.addEventListener('pointerdown', () => { lastTap = Date.now(); });
+
+for (let i = 0; i < 14; i++) $('lights').append(el('i'));
+for (let i = 0; i < 12; i++) {
+  const flake = el('i', { textContent: '❄✻❅🧦'.match(/./gu)[i % 4] });
+  Object.assign(flake.style, { left: `${(i * 37) % 100}%`, fontSize: `${14 + (i % 4) * 5}px`, animationDuration: `${8 + (i % 5) * 2}s`, animationDelay: `-${i * 1.7}s` });
+  $('snow').append(flake);
+}
+
+// The machine sleeps when nobody asks it anything, so an idle or hidden page goes quiet.
+let ticks = 0;
+async function tick() {
+  const awake = !document.hidden && Date.now() - lastTap < IDLE_AFTER;
+  try {
+    if (awake && state?.busy) show(await call('state'));
+    else if (awake && state && !state.monster && state.fight?.status !== 'fighting' && ++ticks % 15 === 0) show(await call('check', {}));
+  } catch {
+    // The next tick tries again.
+  }
+  setTimeout(tick, 1000);
+}
+
+drawSound();
+call('state').then(show, complain).finally(tick);

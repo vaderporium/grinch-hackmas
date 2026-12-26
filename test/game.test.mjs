@@ -12,8 +12,9 @@ const RIGHT = {
   urgency: "you're rushing me", threat: "that's an empty threat", secrecy: 'why the secrecy?',
   'too-good': 'too good to be true', 'generic-greeting': "you don't even know my name",
   'disguised-link': 'that link is fake', 'reply-elsewhere': 'the reply address is different',
-  'risky-attachment': 'I am not opening that attachment', 'asks-for-secrets': 'a real company never asks for that',
+  'sob-story': 'she is guilt-tripping me', 'risky-attachment': 'I am not opening that attachment', 'asks-for-secrets': 'a real company never asks for that',
 };
+const WRONG = 'it is a sob story'; // not in the emails that use it here
 const win = (fight) => {
   let turn;
   while (fight.status === 'fighting') turn = answer(fight, RIGHT[fight.current.id]);
@@ -48,11 +49,32 @@ test('naming the trick lands a hit', () => {
 test('naming the wrong trick costs a cocoa and the trick comes back', () => {
   const fight = startFight(makeVillain(report('parcel')));
   const trick = fight.current.id;
-  const turn = answer(fight, 'nice weather');
+  const turn = answer(fight, WRONG);
   assert.equal(turn.result, 'miss');
   assert.equal(fight.cocoa, 2);
   assert.deepEqual(fight.fellFor, [trick]);
   assert.ok(fight.queue.some((t) => t.id === trick));
+});
+
+test('spotting another real trick early still lands, and the current one stays', () => {
+  const fight = startFight(makeVillain(report('sob-story')));
+  const trick = fight.current.id;
+  assert.equal(trick, 'sob-story');
+  assert.equal(answer(fight, 'She wants my money!').result, 'hit');
+  assert.equal(fight.current.id, trick);
+  assert.equal(answer(fight, RIGHT[trick]).result, 'hit');
+  assert.equal(fight.status, 'won');
+});
+
+test('the first vague answer gets a free hint, the second costs a cocoa', () => {
+  const fight = startFight(makeVillain(report('sob-story')));
+  const turn = answer(fight, "It's a finance scam!!!");
+  assert.equal(turn.result, 'hint');
+  assert.match(turn.says, /feelings/);
+  assert.equal(fight.cocoa, 3);
+  assert.deepEqual(fight.fellFor, []);
+  assert.equal(answer(fight, 'a bad one').result, 'miss');
+  assert.equal(fight.cocoa, 2);
 });
 
 test('listing every trick at once does not count as spotting one', () => {
@@ -65,7 +87,7 @@ test('spotting everything wins, and three misses lose', () => {
   win(winner);
   assert.equal(winner.status, 'won');
   const loser = startFight(makeVillain(report('boss')));
-  for (let i = 0; i < 3; i++) answer(loser, 'ok sure');
+  for (let i = 0; i < 3; i++) answer(loser, WRONG);
   assert.equal(loser.status, 'lost');
   assert.throws(() => answer(loser, 'rushing'), /over/);
 });
@@ -78,7 +100,7 @@ test('a second session brings up a trick you fell for in the first', () => {
   const campaign = openCampaign(':memory:');
   const first = startFight(makeVillain(report('parcel')));
   const trick = first.current.id;
-  answer(first, 'here is my card');
+  answer(first, WRONG);
   win(first);
   campaign.record(first);
   const second = campaign.nextFight(makeVillain(report('bank')));
@@ -92,7 +114,7 @@ test('memory survives closing and reopening the campaign', async (t) => {
   t.after(() => rmSync(dir, { recursive: true }));
   const one = openCampaign(`${dir}/c.db`);
   const fight = startFight(makeVillain(report('prize')));
-  answer(fight, 'hm');
+  answer(fight, WRONG);
   win(fight);
   one.record(fight);
   one.close();
@@ -120,7 +142,7 @@ test('three different villains beaten unlock Scamta Claus, but beating one three
 test('losing gives no clue', () => {
   const campaign = openCampaign(':memory:');
   const fight = startFight(makeVillain(report('parcel')));
-  for (let i = 0; i < 3; i++) answer(fight, 'ok');
+  for (let i = 0; i < 3; i++) answer(fight, WRONG);
   campaign.record(fight);
   assert.deepEqual(campaign.clues(), []);
 });
