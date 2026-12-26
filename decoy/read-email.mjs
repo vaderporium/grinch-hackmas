@@ -116,13 +116,15 @@ export function parseEmail(raw) {
     fromDomain: domainOf(headers.from),
     replyDomain: domainOf(headers['reply-to']),
     text,
-    everyWord: found.plain.length && html.text ? `${text}\n\n[The web version said]\n${html.text}` : text,
+    everyWord: html.text && squash(html.text) !== squash(text) ? `${text}\n\n[The web version said]\n${html.text}` : text,
     links: html.links,
     attachments: found.attachments,
     imagesRemoved: html.images,
     madeUp: headers['x-grinch-sample'] === 'made-up',
   };
 }
+
+const squash = (text) => text.replace(/\s+/g, '');
 
 function walk(source, found, depth) {
   const split = source.indexOf('\n\n');

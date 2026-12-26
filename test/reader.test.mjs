@@ -139,3 +139,8 @@ test('a very long email is marked as cut', () => {
   assert.equal(original.cut, true);
   assert.ok(original.text.length <= 100_000);
 });
+
+test('a web version that says the same thing is kept once', () => {
+  const { original } = readEmail('Subject: x\nContent-Type: multipart/alternative; boundary=b\n\n--b\n\nHelp me\nplease\n--b\nContent-Type: text/html\n\n<p>Help me please</p>\n--b--');
+  assert.equal(original.text, 'Help me\nplease');
+});
