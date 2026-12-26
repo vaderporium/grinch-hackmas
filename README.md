@@ -32,6 +32,12 @@ The game never sends mail. For each email it saves a text-only case file: the or
 
 `node bin/serve.mjs` serves the page on port 8080. It is for one player and has no login of its own, so keep the Sprite's URL private. The page checks the inbox only while it is open and in use, so the Sprite can sleep.
 
+## Guest mode
+
+Set `GRINCH_GUEST_PASSCODE` and a second game for guests runs on port 8081. Register that port as its own Sprite service, so it can be opened to the public while the owner's page stays private.
+
+Each guest who knows the passcode gets a fresh game with the made-up samples only. The guest game is never given the owner's inbox, case files or progress. Guests share a daily limit on decoys, Claude's lines and speech (`LIMITS` in `src/guests.mjs`). After that the game goes on with prewritten lines, and says when it skips the decoy.
+
 ## How the decoy works
 
 1. The main Sprite forks `grinch-decoy-template`. The fork inherits a network policy that denies all outbound traffic.

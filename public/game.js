@@ -27,6 +27,7 @@ async function call(path, body) {
   const options = body === undefined ? {} : { method: 'POST', headers: { 'x-grinch': '1', 'content-type': 'application/json' }, body: JSON.stringify(body) };
   const response = await fetch(`/api/${path}`, options);
   const reply = await response.json();
+  if (response.status === 401) location.reload();
   if (!response.ok) throw new Error(reply.error);
   return reply;
 }
@@ -71,15 +72,16 @@ function drawMail() {
   const paste = el('textarea', { rows: 5, placeholder: 'Paste the words of a scam here', ariaLabel: 'Email text' });
   return el('section', { className: 'card' }, ...[
     state.scamtaUnlocked ? faceScamta() : null,
-    el('h2', { textContent: 'Feed me a scam' }),
+    el('h2', { textContent: state.guest ? 'Pick a scam to unwrap' : 'Feed me a scam' }),
+    ...(state.guest ? [el('p', { textContent: 'Every one is made up. Each becomes a different villain!' })] : [
     el('p', { textContent: 'Forward or send one from your own email to:' }),
     el('p', { className: 'address', textContent: state.inboxAddress }),
     el('div', { className: 'row' },
       button('📋 Copy address', () => navigator.clipboard.writeText(state.inboxAddress).then(() => complain({ message: 'Copied!' }), complain), 'plain'),
       button('📬 Check the mail', () => act('check'))),
-    el('h3', { textContent: 'Or fight a made-up one' }),
+    el('h3', { textContent: 'Or fight a made-up one' })]),
     el('div', { className: 'row' }, ...Object.entries(SAMPLES).map(([sample, name]) => button(name, () => act('open', { sample }), 'plain'))),
-    el('details', {}, el('summary', { textContent: '✂️ Or paste one' }), paste, button('Unwrap it', () => act('open', { text: paste.value }), 'big')),
+    state.guest ? null : el('details', {}, el('summary', { textContent: '✂️ Or paste one' }), paste, button('Unwrap it', () => act('open', { text: paste.value }), 'big')),
   ].filter(Boolean));
 }
 
@@ -350,7 +352,7 @@ async function tick() {
   const awake = !document.hidden && Date.now() - lastTap < IDLE_AFTER;
   try {
     if (awake && state?.busy) show(await call('state'));
-    else if (awake && state && !state.monster && state.fight?.status !== 'fighting' && ++ticks % 15 === 0) show(await call('check', {}));
+    else if (awake && state && !state.guest && !state.monster && state.fight?.status !== 'fighting' && ++ticks % 15 === 0) show(await call('check', {}));
   } catch {
     // The next tick tries again.
   }

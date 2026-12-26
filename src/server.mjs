@@ -1,33 +1,18 @@
 import { randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { answer, choicesFor } from './fight.mjs';
+import { bodyOf, handler, json, jsonOf, mustBeOurs, page, Refusal } from './http.mjs';
 import { checkInbox, DAILY_LIMIT, makeMonster } from './keeper.mjs';
 import { noteFor, noteFrom } from './scamta.mjs';
 import { TRICKS } from './tricks.mjs';
 import { makeScamtaClaus } from './villain.mjs';
 
 const SAMPLES = ['parcel', 'prize', 'boss', 'tech-support', 'bank', 'sob-story', 'real-reminder'];
-const PAGES = {
-  '/': ['index.html', 'text/html; charset=utf-8'],
-  '/style.css': ['style.css', 'text/css; charset=utf-8'],
-  '/game.js': ['game.js', 'text/javascript; charset=utf-8'],
-};
-const HEADERS = {
-  'content-security-policy': "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",
-  'x-content-type-options': 'nosniff',
-  'referrer-policy': 'no-referrer',
-  'cache-control': 'no-store',
-};
+const PAGES = { '/': 'index.html', '/style.css': 'style.css', '/game.js': 'game.js' };
 
-class Refusal extends Error {
-  constructor(status, message) {
-    super(message);
-    this.status = status;
-  }
-}
-
-// The game for one player. It relies on Fly.io's sign-in: only the owner's account can open its URL.
-export function createGame({ campaign, inbox, inboxAddress, open, tell, speak, listen, deleteAfter = false }) {
+// The game for one player. The owner's relies on Fly.io's sign-in: only their account can open its URL.
+// A guest's game sits behind the passcode in guests.mjs, and only opens the made-up samples.
+export function createGame({ campaign, inbox, inboxAddress, open, tell, speak, listen, deleteAfter = false, guest = false }) {
   let busy = false;
   let steps = [];
   let notice = '';
@@ -49,16 +34,20 @@ export function createGame({ campaign, inbox, inboxAddress, open, tell, speak, l
   }
 
   const actions = {
-    check: () => work(async (tools) => {
+    check: () => {
+      if (guest) throw new Refusal(403, 'Guests have no inbox');
+      work(async (tools) => {
       const made = await checkInbox({ ...tools, inbox, deleteAfter, onProblem: (problem) => { console.warn(problem); notice = problem; } });
       if (made.length && !made.at(-1).villain) notice = nothingFound;
-    }),
+      });
+    },
     open({ sample, text }) {
       let email;
       if (sample !== undefined) {
         if (!SAMPLES.includes(sample)) throw new Refusal(400, 'No such sample');
         email = readFileSync(new URL(`../samples/${sample}.eml`, import.meta.url), 'utf8');
       } else {
+        if (guest) throw new Refusal(403, 'Guests get made-up scams only');
         if (typeof text !== 'string' || !text.trim() || text.length > 200_000) throw new Refusal(400, 'Paste the text of one email');
         email = `Subject: \nContent-Type: text/plain; charset=utf-8\n\n${text}`;
       }
@@ -109,7 +98,7 @@ export function createGame({ campaign, inbox, inboxAddress, open, tell, speak, l
   function state() {
     const monster = campaign.nextMonster();
     return {
-      busy, steps, notice, inboxAddress,
+      busy, steps, notice, guest, inboxAddress,
       monster: monster && { villain: poster(monster.villain), report: monster.report },
       fight: game && {
         villain: poster(game.fight.villain),
@@ -135,10 +124,7 @@ export function createGame({ campaign, inbox, inboxAddress, open, tell, speak, l
 
   async function route(request, path) {
     if (request.method === 'GET') {
-      if (PAGES[path]) {
-        const [file, type] = PAGES[path];
-        return [200, type, readFileSync(new URL(`../public/${file}`, import.meta.url))];
-      }
+      if (Object.hasOwn(PAGES, path)) return page(PAGES[path]);
       if (path === '/api/state') return json(state());
       if (path === '/api/records') return json(campaign.records());
       const part = /^\/api\/voice\/(\d)$/.exec(path)?.[1];
@@ -149,48 +135,18 @@ export function createGame({ campaign, inbox, inboxAddress, open, tell, speak, l
       }
       throw new Refusal(404, 'Nothing here');
     }
-    // A page on another site can't add this header without permission, so it can't act for the player.
-    if (request.method !== 'POST' || request.headers['x-grinch'] !== '1') throw new Refusal(403, 'Not from here');
+    mustBeOurs(request);
     if (path === '/api/listen') {
-      return json({ words: await listen(await bodyOf(request, 5_000_000), request.headers['content-type']) });
+      return json({ words: await listen(await bodyOf(request, guest ? 1_000_000 : 5_000_000), request.headers['content-type']) });
     }
     const action = path.startsWith('/api/') && Object.hasOwn(actions, path.slice(5)) && actions[path.slice(5)];
     if (!action) throw new Refusal(404, 'Nothing here');
-    let input;
-    try {
-      input = JSON.parse((await bodyOf(request, 500_000)).toString() || '{}');
-    } catch (problem) {
-      throw problem instanceof Refusal ? problem : new Refusal(400, 'Not JSON');
-    }
-    action(input ?? {});
+    action(await jsonOf(request, 500_000));
     return json(state());
   }
 
-  return async (request, response) => {
-    let reply;
-    try {
-      reply = await route(request, new URL(request.url, 'http://game').pathname);
-    } catch (problem) {
-      if (!problem.status) console.warn(problem);
-      reply = json({ error: problem.status ? problem.message : 'Something fell off the sleigh' }, problem instanceof Refusal ? problem.status : 500);
-    }
-    const [status, type, body] = reply;
-    response.writeHead(status, { ...HEADERS, 'content-type': type });
-    response.end(body);
-  };
+  return handler(route);
 }
 
 const nothingFound = 'No tricks found, so no monster today. That is not a promise that the email is safe.';
-const json = (value, status = 200) => [status, 'application/json', JSON.stringify(value)];
 const poster = ({ theme, name, title, demand, entrance }) => ({ theme, name, title, demand, entrance });
-
-async function bodyOf(request, most) {
-  const chunks = [];
-  let size = 0;
-  for await (const chunk of request) {
-    size += chunk.length;
-    if (size > most) throw new Refusal(413, 'Too big');
-    chunks.push(chunk);
-  }
-  return Buffer.concat(chunks);
-}
