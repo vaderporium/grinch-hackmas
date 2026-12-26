@@ -72,18 +72,20 @@ test('a fight survives a restart', async (t) => {
   assert.equal((await again.state()).fight.cocoa, 2);
 });
 
-test('Grin:)ch speaks only his own lines', async (t) => {
+test('Grin:)ch speaks only his own lines, one part at a time', async (t) => {
   const g = await game(t);
   await g.post('/api/open', { sample: 'bank' });
   await g.idle();
-  assert.equal((await fetch(`${g.base}/api/voice`)).status, 404);
+  assert.equal((await fetch(`${g.base}/api/voice/0`)).status, 404);
   const { fight } = await g.post('/api/fight');
-  const audio = await fetch(`${g.base}/api/voice?say=anything`);
+  assert.equal(fight.voiceParts, 2);
+  const audio = await fetch(`${g.base}/api/voice/0?say=anything`);
   assert.equal(audio.headers.get('content-type'), 'audio/mpeg');
-  assert.equal(g.spoken.length, 1);
-  assert.ok(g.spoken[0].includes(fight.attack));
-  await fetch(`${g.base}/api/voice`);
-  assert.equal(g.spoken.length, 1, 'the same line is only paid for once');
+  await fetch(`${g.base}/api/voice/1`);
+  assert.deepEqual(g.spoken, [fight.says, fight.attack]);
+  await fetch(`${g.base}/api/voice/0`);
+  assert.equal(g.spoken.length, 2, 'the same line is only paid for once');
+  assert.equal((await fetch(`${g.base}/api/voice/2`)).status, 404);
 });
 
 test('speech is turned into words', async (t) => {

@@ -30,7 +30,7 @@ export function createGame({ campaign, inbox, inboxAddress, open, tell, speak, l
   let steps = [];
   let notice = '';
   let game = campaign.keptFight();
-  let voice = null;
+  let voice = [];
 
   function work(task) {
     if (busy) throw new Refusal(409, 'One email at a time, please');
@@ -88,7 +88,7 @@ export function createGame({ campaign, inbox, inboxAddress, open, tell, speak, l
 
   function turn(next) {
     game = next;
-    voice = null;
+    voice = [];
     campaign.keepFight(game);
   }
 
@@ -98,6 +98,9 @@ export function createGame({ campaign, inbox, inboxAddress, open, tell, speak, l
     if (status === 'lost') return villain.defeat ?? 'Ho ho NO! Come back when thou hast more cocoa!';
     return null;
   }
+
+  // Spoken separately, so the first words don't wait for the last.
+  const lines = () => [game.says, game.fight.current?.attack, lastWords()].filter(Boolean);
 
   function state() {
     const monster = campaign.nextMonster();
@@ -115,6 +118,7 @@ export function createGame({ campaign, inbox, inboxAddress, open, tell, speak, l
         attack: game.fight.current?.attack ?? null,
         evidence: game.fight.current?.evidence ?? null,
         lastWords: lastWords(),
+        voiceParts: lines().length,
       },
       clues: campaign.clues(),
       grudges: campaign.grudges().length,
@@ -130,10 +134,11 @@ export function createGame({ campaign, inbox, inboxAddress, open, tell, speak, l
       }
       if (path === '/api/state') return json(state());
       if (path === '/api/records') return json(campaign.records());
-      if (path === '/api/voice' && game) {
-        voice ??= speak([game.says, game.fight.current?.attack, lastWords()].filter(Boolean).join(' '));
-        voice.catch(() => { voice = null; });
-        return [200, 'audio/mpeg', await voice];
+      const part = /^\/api\/voice\/(\d)$/.exec(path)?.[1];
+      if (part && game && lines()[part]) {
+        const kept = voice;
+        kept[part] ??= speak(lines()[part]).catch((problem) => { delete kept[part]; throw problem; });
+        return [200, 'audio/mpeg', await kept[part]];
       }
       throw new Refusal(404, 'Nothing here');
     }

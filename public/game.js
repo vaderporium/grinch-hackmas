@@ -145,11 +145,53 @@ function button(name, onclick, className = '') {
   return el('button', { type: 'button', textContent: name, className, onclick });
 }
 
-function speak(always) {
+let speech = 0;
+async function speak(always) {
   if (!sound && !always) return;
-  speaker.src = `/api/voice?t=${Date.now()}`;
-  speaker.play().catch((problem) => { if (always) complain(problem); });
+  const turn = ++speech;
+  const parts = Array.from({ length: state.fight?.voiceParts ?? 0 }, (_, part) => fetchVoice(part));
+  parts.forEach((part) => part.catch(() => {}));
+  try {
+    for (const part of parts) {
+      const audio = await part;
+      if (turn !== speech) return;
+      await play(audio);
+    }
+  } catch (problem) {
+    if (always) complain(problem);
+  }
 }
+
+async function fetchVoice(part) {
+  const response = await fetch(`/api/voice/${part}`);
+  if (!response.ok) throw new Error('Grin:)ch lost his voice. Try again.');
+  return response.blob();
+}
+
+async function play(audio) {
+  const address = URL.createObjectURL(audio);
+  try {
+    speaker.src = address;
+    await speaker.play();
+    await new Promise((done) => { speaker.onended = speaker.onpause = speaker.onerror = done; });
+  } finally {
+    URL.revokeObjectURL(address);
+  }
+}
+
+function hush() {
+  speech += 1;
+  speaker.pause();
+}
+
+// iPhones only allow sound from a player that first played during a tap, so the first tap plays silence.
+document.addEventListener('click', () => {
+  const silence = new Uint8Array(844);
+  silence.set(new TextEncoder().encode('RIFF\x44\x03\0\0WAVEfmt \x10\0\0\0\x01\0\x01\0\x40\x1f\0\0\x40\x1f\0\0\x01\0\x08\0data\x20\x03\0\0'));
+  silence.fill(128, 44);
+  speaker.src = URL.createObjectURL(new Blob([silence], { type: 'audio/wav' }));
+  speaker.play().catch(() => {});
+}, { once: true, capture: true });
 
 function microphone(words) {
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return null;
@@ -157,7 +199,7 @@ function microphone(words) {
   const talk = button('🎤 Say it', async () => {
     if (recorder) return recorder.stop();
     try {
-      speaker.pause();
+      hush();
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const pieces = [];
       recorder = new MediaRecorder(stream);
@@ -217,7 +259,7 @@ function drawSound() {
 $('sound').addEventListener('click', () => {
   sound = !sound;
   localStorage.setItem('sound', sound ? 'on' : 'off');
-  if (!sound) speaker.pause();
+  if (!sound) hush();
   drawSound();
 });
 document.addEventListener('pointerdown', () => { lastTap = Date.now(); });
